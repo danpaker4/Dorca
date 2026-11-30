@@ -206,32 +206,34 @@ export function useMonacoGitBlame(params: {
         known.target.relativePath === target.relativePath
       // Main answers `unchanged` when HEAD hasn't moved, so a focus reload resends nothing.
       const knownHeadOid = sameFile ? known.blame.headOid : undefined
-      void getRuntimeGitStatusBarBlame(target.git, target.relativePath, knownHeadOid).then((result) => {
-        if (disposed || generation !== loads.generation) {
-          return
-        }
-        loading = false
-        const previous = loadedRef.current
-        const keep =
-          sameFile &&
-          previous &&
-          (result.kind === 'unchanged' ||
-            // Only a failed focus reload keeps blame; HEAD may have moved otherwise.
-            (result.kind === 'unavailable' && reason === 'focus') ||
-            (result.kind === 'ready' && result.headOid === previous.blame.headOid))
-        if (keep) {
-          loadedRef.current = { ...previous, target }
-          // The target can resolve later (a child repo's worktree id), so refresh the click target.
+      void getRuntimeGitStatusBarBlame(target.git, target.relativePath, knownHeadOid).then(
+        (result) => {
+          if (disposed || generation !== loads.generation) {
+            return
+          }
+          loading = false
+          const previous = loadedRef.current
+          const keep =
+            sameFile &&
+            previous &&
+            (result.kind === 'unchanged' ||
+              // Only a failed focus reload keeps blame; HEAD may have moved otherwise.
+              (result.kind === 'unavailable' && reason === 'focus') ||
+              (result.kind === 'ready' && result.headOid === previous.blame.headOid))
+          if (keep) {
+            loadedRef.current = { ...previous, target }
+            // The target can resolve later (a child repo's worktree id), so refresh the click target.
+            update()
+            return
+          }
+          loadedRef.current =
+            result.kind === 'ready'
+              ? { blame: result, headLines: splitBlameLines(result.headText), target }
+              : null
+          mapping = null
           update()
-          return
         }
-        loadedRef.current =
-          result.kind === 'ready'
-            ? { blame: result, headLines: splitBlameLines(result.headText), target }
-            : null
-        mapping = null
-        update()
-      })
+      )
     }
 
     const disposables = [
