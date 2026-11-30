@@ -5,7 +5,7 @@ import {
   restoreTypeScriptNavigationPaths
 } from '../../typescript-navigation/typescript-navigation-paths'
 import { queryTypeScriptOnHost } from '../../typescript-navigation/typescript-server-pool'
-import { resolveLocalListRequestPath } from './access/local-file-access-resolution'
+import { resolveDesktopAuthorizedPath } from './access/local-file-access-resolution'
 import type { FilesystemHandlerContext } from './filesystem-handler-context'
 import { assertWslUncPathRunning } from '../../wsl/filesystem/wsl-unc-access-gate'
 import type {
@@ -31,7 +31,7 @@ export function registerFilesystemTypeScriptNavigation(
       const parsed = TypeScriptNavigationPayload.parse(args)
       await assertWslUncPathRunning(parsed.rootPath)
       const request = await authorizeTypeScriptNavigation(parsed, (path) =>
-        resolveLocalListRequestPath(path, undefined, store)
+        resolveDesktopAuthorizedPath(path, store)
       )
       const result = await queryTypeScriptOnHost(`renderer:${event.sender.id}`, request)
       return restoreTypeScriptNavigationPaths(result, request.rootPath, parsed.rootPath)

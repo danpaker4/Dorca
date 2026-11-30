@@ -1,10 +1,6 @@
 import { app, powerMonitor } from 'electron'
 import type { BrowserWindow } from 'electron'
-import {
-  MAIN_RELEASE_REPO,
-  type ReleaseBuild,
-  type ReleaseChannel
-} from '../../../shared/updater/release-channel'
+import type { ReleaseBuild, ReleaseChannel } from '../../../shared/updater/release-channel'
 import type { ReleaseBuildListOptions } from '../releases/updater-release-build-cache'
 import {
   managesUpdates,
@@ -22,6 +18,7 @@ import type {
   RemoteServerUpdaterSnapshot,
   RemoteServerUpdateSupport
 } from '../../../shared/remote-runtime/host-catalog/remote-server-update'
+import { getLinuxPackageType } from '../linux-package/linux-update-package-type'
 import { createUpdaterDiagnosticLogger } from '../linux-package/linux-package-install-diagnostic'
 import { registerAutoUpdaterHandlers } from '../updater-events'
 import { getServeUpdateHandoffFailure } from '../serve-update-handoff'
@@ -38,7 +35,7 @@ import type {
   UpdateInstallMode,
   UpdateInstallTrigger
 } from './updater-state'
-import { getGenericUpdateFeedOptions } from '../updater-generic-feed-options'
+import { getLatestReleaseFeedOptions } from '../updater-generic-feed-options'
 
 export type UpdaterSetupOptions = {
   getMainWindow?: () => BrowserWindow | null
@@ -186,7 +183,7 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
       autoUpdater.allowDowngrade = false
       autoUpdater.disableDifferentialDownload = false
     }
-    this.configureImplicitInstallOnQuit(autoUpdater)
+    this.configureImplicitInstallOnQuit(autoUpdater, getLinuxPackageType() === 'non-root')
     // MacUpdater ignores quitAndInstall arguments; only the surviving CLI supervisor may relaunch serve.
     autoUpdater.autoRunAppAfterInstall = this.updateInstallMode === 'interactive'
     // Keep native updater diagnostics visible through local logging.
@@ -202,11 +199,7 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
 
     // Security: never re-add a verifyUpdateCodeSignature override — a no-op disables electron-updater's built-in Authenticode check and accepts any installer.
     if (this.activeUpdateSource === 'release') {
-      autoUpdater.setFeedURL(
-        getGenericUpdateFeedOptions(
-          `https://github.com/${MAIN_RELEASE_REPO}/releases/latest/download`
-        )
-      )
+      autoUpdater.setFeedURL(getLatestReleaseFeedOptions())
     }
     if (this.autoUpdaterInitialized) {
       return

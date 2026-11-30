@@ -1,9 +1,14 @@
 import { defineMethod } from '../../../core'
-import { remoteRpcContentBudget } from '../../../../../../shared/remote-runtime/rpc/remote-rpc-content-budget'
+import {
+  remoteRpcContentBudget,
+  remoteRpcResultExceedsContentBudget
+} from '../../../../../../shared/remote-runtime/rpc/remote-rpc-content-budget'
 import {
   GitBranchDiff,
   GitCommitDiff,
-  GitDiff
+  GitDiff,
+  GitFilePath,
+  GitInlineHunkAction
 } from '../../../../../../shared/rpc-contract/source-control/git-params'
 
 // Only WebSocket callers set clientKind; local/in-process diffs retain uncapped fidelity.
@@ -15,6 +20,33 @@ function remoteDiffContentBudget(
 }
 
 export const GIT_DIFF_METHODS = [
+  defineMethod({
+    name: 'git.inlineSnapshot',
+    permission: 'workspace',
+    params: GitFilePath,
+    handler: async (params, { runtime, clientKind, requestId }) => {
+      const result = await runtime.getRuntimeGitInlineSnapshot(params.worktree, params.filePath)
+      if (
+        clientKind &&
+        requestId &&
+        remoteRpcResultExceedsContentBudget(result, remoteRpcContentBudget(requestId), [
+          'headContent',
+          'indexContent',
+          'diskContent'
+        ])
+      ) {
+        throw new Error('This file is too large for inline Git review over a remote connection.')
+      }
+      return result
+    }
+  }),
+  defineMethod({
+    name: 'git.applyInlineHunk',
+    permission: 'workspace',
+    params: GitInlineHunkAction,
+    handler: async (params, { runtime }) =>
+      runtime.applyRuntimeGitInlineHunk(params.worktree, params)
+  }),
   defineMethod({
     name: 'git.diff',
     permission: 'workspace',

@@ -7,10 +7,7 @@ import {
   setMacInstallPreflightInProgress
 } from '../mac-install/updater-mac-install'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
-import {
-  getLinuxPackageType,
-  isExternallyManagedLinuxInstall
-} from '../linux-package/linux-update-package-type'
+import { isExternallyManagedLinuxInstall } from '../linux-package/linux-update-package-type'
 import type { UpdateStatus } from '../../../shared/updater/update-status-types'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
 import {
@@ -26,12 +23,15 @@ import type { UpdateInstallTrigger } from './updater-state'
 export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
   private macStagingTimer: ReturnType<typeof setTimeout> | null = null
 
-  protected configureImplicitInstallOnQuit(autoUpdater: AppUpdater): void {
+  protected configureImplicitInstallOnQuit(
+    autoUpdater: AppUpdater,
+    nonRootLinuxInstall: boolean
+  ): void {
     // Implicit quit install requires interactive mode and an explicit non-root/AppImage marker; serve requires handoff.
     this.implicitInstallOnQuit =
       !usesDorcaMacManualUpdates() &&
       this.updateInstallMode === 'interactive' &&
-      getLinuxPackageType() === 'non-root'
+      nonRootLinuxInstall
     autoUpdater.autoInstallOnAppQuit = false
     this.applyTeamPolicyBeforeQuit()
   }
