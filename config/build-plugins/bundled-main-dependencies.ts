@@ -20,5 +20,7 @@ export const BUNDLED_MAIN_DEPENDENCIES = new Set([
   // Windows NSIS copies app.asar before external resources; bootstrap must not race resources/node_modules.
   'zod',
   'vscode-jsonrpc',
-  'semver'
+  'semver',
+  // Loaded via dynamic import() in pairing flows; bundling avoids shipping 29 CLI-only yargs/pngjs deps.
+  'qrcode'
 ])

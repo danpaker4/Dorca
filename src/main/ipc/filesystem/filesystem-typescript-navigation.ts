@@ -13,8 +13,13 @@ import type {
   TypeScriptNavigationResult
 } from '../../../shared/editor-language/typescript-navigation'
 
-export function registerFilesystemTypeScriptNavigation({ store }: FilesystemHandlerContext): void {
-  ipcMain.handle(
+import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
+
+export function registerFilesystemTypeScriptNavigation(
+  { store }: FilesystemHandlerContext,
+  ipc: IpcHandleRegistrar = ipcMain
+): void {
+  ipc.handle(
     'fs:typescriptNavigation',
     async (
       event,

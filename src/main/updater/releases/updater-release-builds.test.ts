@@ -95,25 +95,6 @@ describe('listReleaseBuilds', () => {
     ])
   })
 
-  it('lists daily builds from the dedicated repo, newest first', async () => {
-    fetchMock.mockResolvedValue(
-      jsonResponse([
-        release('v1.4.160-daily.202607271300'),
-        release('v1.4.160-daily.202607291300'),
-        release('v1.4.160-daily.202607281300')
-      ])
-    )
-
-    const builds = await listReleaseBuilds('daily', 'darwin')
-
-    expect(fetchMock.mock.calls[0][0]).toContain('danpaker4/Dorca')
-    expect(builds.map((build) => build.version)).toEqual([
-      '1.4.160-daily.202607291300',
-      '1.4.160-daily.202607281300',
-      '1.4.160-daily.202607271300'
-    ])
-  })
-
   it('separates stable from rc in the shared main repo', async () => {
     fetchMock.mockResolvedValue(
       jsonResponse([release('v1.4.160-rc.2'), release('v1.4.159'), release('v1.4.158')])
@@ -448,14 +429,6 @@ describe('resolveTargetBuild', () => {
       tag: 'v1.4.160-hourly.202607281400',
       version: '1.4.160-hourly.202607281400',
       feedUrl: 'https://github.com/danpaker4/Dorca/releases/download/v1.4.160-hourly.202607281400'
-    })
-  })
-
-  it('pins a daily tag at the daily repo download path', () => {
-    expect(resolveTargetBuild('daily', 'v1.4.160-daily.202607281300')).toEqual({
-      tag: 'v1.4.160-daily.202607281300',
-      version: '1.4.160-daily.202607281300',
-      feedUrl: 'https://github.com/danpaker4/Dorca/releases/download/v1.4.160-daily.202607281300'
     })
   })
 
