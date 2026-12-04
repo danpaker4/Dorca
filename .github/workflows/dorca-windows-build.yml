@@ -2,6 +2,11 @@ name: Dorca Windows build
 
 on:
   workflow_dispatch:
+    inputs:
+      source_tag:
+        description: 'Dorca tag to build. Leave blank to build the workflow revision.'
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -25,7 +30,9 @@ jobs:
       NODE_OPTIONS: --max-old-space-size=6144
     steps:
       - uses: actions/checkout@v6
+        id: checkout
         with:
+          ref: ${{ inputs.source_tag && format('refs/tags/{0}', inputs.source_tag) || github.sha }}
           fetch-depth: 0
 
       - uses: ./.github/actions/install-node-dependencies
@@ -68,7 +75,12 @@ jobs:
       - name: Build the application and Windows native components
         run: pnpm run build:release
 
+      - name: Build Electron in E2E mode
+        run: node config/scripts/desktop-build/execution/run-electron-vite-build.mjs --mode e2e
+
       - name: Validate the editor in hidden Windows renderers
+        env:
+          SKIP_BUILD: '1'
         run: >-
           pnpm exec playwright test --config tests/playwright.config.ts
           --project electron-headless --workers=1
@@ -95,7 +107,7 @@ jobs:
       - name: Retain the verified Windows build
         uses: actions/upload-artifact@v7
         with:
-          name: dorca-windows-${{ github.sha }}
+          name: dorca-windows-${{ steps.checkout.outputs.commit }}
           path: |
             dist/dorca-windows-setup.exe
             dist/dorca-windows-setup.exe.blockmap
@@ -107,7 +119,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: dorca-windows-editor-failure-${{ github.sha }}
+          name: dorca-windows-editor-failure-${{ steps.checkout.outputs.commit }}
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
