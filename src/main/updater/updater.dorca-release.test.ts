@@ -26,7 +26,12 @@ vi.mock('../local-builds/local-build-feed-server', () => moduleFactories.localBu
 warmUpdaterModule()
 
 describe('Dorca prebuilt updates', () => {
-  beforeEach(resetUpdaterMocks)
+  const lastUpdateCheckAt = Date.UTC(2026, 0, 1)
+  beforeEach(() => {
+    resetUpdaterMocks()
+    vi.setSystemTime(lastUpdateCheckAt)
+  })
+  afterEach(() => vi.useRealTimers())
   const originalPlatform = process.platform
   afterEach(() => Object.defineProperty(process, 'platform', { value: originalPlatform }))
 
@@ -36,7 +41,9 @@ describe('Dorca prebuilt updates', () => {
     fetchNewerReleaseTagsMock.mockResolvedValue(['v2.0.1'])
     const { shell } = await import('electron')
     const updater = await loadUpdaterModule()
-    updater.setupAutoUpdater(updaterMainWindow(vi.fn()), { getLastUpdateCheckAt: () => Date.now() })
+    updater.setupAutoUpdater(updaterMainWindow(vi.fn()), {
+      getLastUpdateCheckAt: () => lastUpdateCheckAt
+    })
     expect(autoUpdaterMock.autoInstallOnAppQuit).toBe(false)
     updater.checkForUpdatesFromMenu()
     await vi.waitFor(() => expect(autoUpdaterMock.checkForUpdates).toHaveBeenCalledOnce())
@@ -61,7 +68,9 @@ describe('Dorca prebuilt updates', () => {
     autoUpdaterMock.downloadUpdate.mockResolvedValue([])
     fetchNewerReleaseTagsMock.mockResolvedValue(['v2.0.1'])
     const updater = await loadUpdaterModule()
-    updater.setupAutoUpdater(updaterMainWindow(vi.fn()), { getLastUpdateCheckAt: () => Date.now() })
+    updater.setupAutoUpdater(updaterMainWindow(vi.fn()), {
+      getLastUpdateCheckAt: () => lastUpdateCheckAt
+    })
     expect(autoUpdaterMock.setFeedURL).toHaveBeenCalledWith(
       expect.objectContaining({
         url: 'https://github.com/danpaker4/Dorca/releases/latest/download'

@@ -1,8 +1,9 @@
 import {
   ORCAD_TYPESCRIPT_SERVER_STATIC_ARTIFACTS,
   orcadTypeScriptLanguageServerArtifact
-} from './typescript-language-server-artifacts.mjs'
-import { isSafeOrcadPackagedCommonPath as isSafeCommonPath } from './orcad-packaged-common-path.mjs'
+} from './typescript-language-server-artifacts.ts'
+
+export { isSafeOrcadPackagedCommonPath } from './orcad-packaged-common-path.ts'
 
 /** Build, hash and install probe share this manifest; order determines the hash. Keep erasable-only TypeScript:
  * Node build scripts import via type stripping, which rejects enums, namespaces and parameter properties. */
@@ -320,10 +321,6 @@ export const ORCAD_ARTIFACTS: readonly OrcadArtifact[] = [
 export const ORCAD_VERSION_FILENAME = '.version'
 export const ORCAD_TEMPLATE_MANIFEST_FILENAME = 'orcad-template.json'
 export const ORCAD_TEMPLATE_TARGETS_DIR = 'targets'
-
-export function isSafeOrcadPackagedCommonPath(value: unknown): value is string {
-  return isSafeCommonPath(value)
-}
 
 /** Written last by the installer; its absence means a torn install. */
 export const ORCAD_INSTALL_COMPLETE_FILENAME = '.install-complete'

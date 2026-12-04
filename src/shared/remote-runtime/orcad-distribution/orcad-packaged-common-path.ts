@@ -2,11 +2,10 @@ const PACKAGED_COMMON_ALLOWED_PREFIXES = [
   'app.asar.unpacked/out/mobile-web/',
   'app.asar.unpacked/out/cli/',
   'node_modules/'
-]
+] as const
 
 /** Validates a Resources/-relative path used by schemaVersion 5 `packagedCommonPaths`. */
-/** @param {unknown} value */
-export function isSafeOrcadPackagedCommonPath(value) {
+export function isSafeOrcadPackagedCommonPath(value: unknown): value is string {
   if (
     typeof value !== 'string' ||
     value.length === 0 ||

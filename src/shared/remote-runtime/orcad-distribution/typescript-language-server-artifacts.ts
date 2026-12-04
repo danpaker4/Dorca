@@ -25,8 +25,7 @@ lib.esnext.typedarrays.d.ts lib.scripthost.d.ts lib.webworker.asynciterable.d.ts
   .split(/\s+/)
   .map((name) => `${TYPESCRIPT_LANGUAGE_SERVER_DIRECTORY}/${name}`)
 
-/** @param {string} platform */
-export function typeScriptLanguageServerBinary(platform) {
+export function typeScriptLanguageServerBinary(platform: string): string {
   return platform === 'win32' ? 'tsc.exe' : 'tsc'
 }
 
@@ -36,7 +35,6 @@ export const ORCAD_TYPESCRIPT_SERVER_STATIC_ARTIFACTS = [
   ...ORCAD_TYPESCRIPT_LIBRARY_ARTIFACTS
 ]
 
-/** @param {string} target */
-export function orcadTypeScriptLanguageServerArtifact(target) {
+export function orcadTypeScriptLanguageServerArtifact(target: string): string {
   return `${TYPESCRIPT_LANGUAGE_SERVER_DIRECTORY}/${typeScriptLanguageServerBinary(target.split('-')[0])}`
 }
