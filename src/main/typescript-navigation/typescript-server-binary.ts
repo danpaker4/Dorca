@@ -5,7 +5,7 @@ import { getAppEnvironment, hasAppEnvironment } from '../../shared/app-lifecycle
 import {
   TYPESCRIPT_LANGUAGE_SERVER_DIRECTORY,
   typeScriptLanguageServerBinary
-} from '../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
+} from '../../shared/remote-runtime/orcad-distribution/typescript-language-server-artifacts.mjs'
 
 export async function resolveTypeScriptServerBinary(): Promise<string | null> {
   const name = typeScriptLanguageServerBinary(process.platform)

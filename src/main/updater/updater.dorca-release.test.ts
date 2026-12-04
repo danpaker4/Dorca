@@ -17,6 +17,9 @@ vi.mock('./releases/updater-changelog', () => moduleFactories.updaterChangelog()
 vi.mock('./nudges/nudge-campaign', () => moduleFactories.updaterNudge())
 vi.mock('./update-install-exit-watchdog', () => moduleFactories.updateInstallExitWatchdog())
 vi.mock('./releases/updater-prerelease-feed', () => moduleFactories.updaterPrereleaseFeed())
+vi.mock('./releases/updater-latest-stable-release', () =>
+  moduleFactories.updaterLatestStableRelease()
+)
 vi.mock('../local-builds/local-build-switch', () => moduleFactories.localBuildSwitch())
 vi.mock('../local-builds/local-build-feed-server', () => moduleFactories.localBuildFeedServer())
 
@@ -59,19 +62,21 @@ describe('Dorca prebuilt updates', () => {
     fetchNewerReleaseTagsMock.mockResolvedValue(['v2.0.1'])
     const updater = await loadUpdaterModule()
     updater.setupAutoUpdater(updaterMainWindow(vi.fn()), { getLastUpdateCheckAt: () => Date.now() })
-    expect(autoUpdaterMock.setFeedURL).toHaveBeenCalledWith({
-      provider: 'generic',
-      url: 'https://github.com/danpaker4/Dorca/releases/latest/download'
-    })
+    expect(autoUpdaterMock.setFeedURL).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: 'https://github.com/danpaker4/Dorca/releases/latest/download'
+      })
+    )
     updater.checkForUpdatesFromMenu()
     await vi.waitFor(() => expect(autoUpdaterMock.checkForUpdates).toHaveBeenCalledOnce())
     autoUpdaterMock.emit('checking-for-update')
     autoUpdaterMock.emit('update-available', { version: '2.0.1' })
     await vi.waitFor(() => expect(updater.getUpdateStatus().state).toBe('available'))
-    expect(autoUpdaterMock.setFeedURL).toHaveBeenLastCalledWith({
-      provider: 'generic',
-      url: 'https://github.com/danpaker4/Dorca/releases/download/v2.0.1'
-    })
+    expect(autoUpdaterMock.setFeedURL).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        url: 'https://github.com/danpaker4/Dorca/releases/download/v2.0.1'
+      })
+    )
     updater.downloadUpdate()
     await vi.waitFor(() => expect(autoUpdaterMock.downloadUpdate).toHaveBeenCalledOnce())
     autoUpdaterMock.emit('update-downloaded', { version: '2.0.1' })

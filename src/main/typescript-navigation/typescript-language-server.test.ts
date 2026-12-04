@@ -8,7 +8,7 @@ import { isPathInsideOrEqual } from '../../shared/file-access/cross-platform-pat
 import {
   TYPESCRIPT_LANGUAGE_SERVER_DIRECTORY,
   typeScriptLanguageServerBinary
-} from '../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
+} from '../../shared/remote-runtime/orcad-distribution/typescript-language-server-artifacts.mjs'
 import type { TypeScriptNavigationRequest } from '../../shared/editor-language/typescript-navigation'
 
 vi.mock(

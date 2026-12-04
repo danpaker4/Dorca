@@ -3,6 +3,7 @@ import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { basename } from 'node:path'
 import { parseStableVersion } from './dorca-release-plan.mjs'
+import manifestReleaseInfo from './release/publication/update-manifest-release-info.cjs'
 
 export const DORCA_MAC_ARCHES = ['x64', 'arm64']
 
@@ -57,6 +58,7 @@ export function createDorcaMacManifest(version, descriptions, assets) {
     }
     return description
   })
+  const { vendor } = manifestReleaseInfo.createUpdateManifestReleaseInfo()
   return [
     `version: ${version}`,
     'files:',
@@ -67,6 +69,8 @@ export function createDorcaMacManifest(version, descriptions, assets) {
     ]),
     `path: ${files[0].url}`,
     `sha512: ${files[0].sha512}`,
+    'vendor:',
+    `  daemonProtocolVersion: ${vendor.daemonProtocolVersion}`,
     ''
   ].join('\n')
 }

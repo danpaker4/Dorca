@@ -57,8 +57,9 @@ export type UpdaterModuleFactories = {
   }
   updaterPrereleaseFeed: () => {
     fetchNewerReleaseTagsWithReadiness: (...args: unknown[]) => Promise<unknown>
-    fetchLatestStableReleaseTag: () => Promise<string | null>
-    getReleaseDownloadUrl: (tag: string) => string
+  }
+  updaterLatestStableRelease: () => {
+    fetchLatestStableReleaseTag: () => Promise<{ tag: string | null }>
   }
   localBuildSwitch: () => { chooseLocalBuild: UpdaterSpy }
   localBuildFeedServer: () => { startLocalBuildFeed: UpdaterSpy }
@@ -81,7 +82,7 @@ export type UpdaterMocks = {
   armExitWatchdogMock: UpdaterSpy
   disarmExitWatchdogMock: UpdaterSpy
   fetchNewerReleaseTagsMock: UpdaterSpy
-  fetchLatestStableReleaseTagMock: Mock<() => Promise<string | null>>
+  fetchLatestStableReleaseTagMock: Mock<() => Promise<{ tag: string | null }>>
   chooseLocalBuildMock: UpdaterSpy
   startLocalBuildFeedMock: UpdaterSpy
   closeLocalBuildFeedMock: UpdaterSpy

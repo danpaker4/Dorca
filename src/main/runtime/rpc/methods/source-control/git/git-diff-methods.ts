@@ -58,7 +58,8 @@ export const GIT_DIFF_METHODS = [
         params.staged,
         params.compareAgainstHead,
         remoteDiffContentBudget(clientKind, requestId),
-        ...(params.oldPath ? ([params.oldPath] as const) : [])
+        params.oldPath,
+        params.encoding
       )
   }),
   defineMethod({
@@ -71,7 +72,8 @@ export const GIT_DIFF_METHODS = [
         params.compare,
         params.filePath,
         params.oldPath,
-        remoteDiffContentBudget(clientKind, requestId)
+        remoteDiffContentBudget(clientKind, requestId),
+        params.encoding
       )
   }),
   defineMethod({
@@ -87,7 +89,8 @@ export const GIT_DIFF_METHODS = [
           filePath: params.filePath,
           oldPath: params.oldPath
         },
-        remoteDiffContentBudget(clientKind, requestId)
+        remoteDiffContentBudget(clientKind, requestId),
+        params.encoding
       )
   })
 ]
