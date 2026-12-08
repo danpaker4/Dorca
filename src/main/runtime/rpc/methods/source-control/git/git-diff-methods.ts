@@ -11,6 +11,8 @@ import {
   GitInlineHunkAction
 } from '../../../../../../shared/rpc-contract/source-control/git-params'
 
+import { GIT_BLAME_METHODS } from './git-blame-methods'
+
 // Only WebSocket callers set clientKind; local/in-process diffs retain uncapped fidelity.
 function remoteDiffContentBudget(
   clientKind: 'mobile' | 'runtime' | undefined,
@@ -20,9 +22,11 @@ function remoteDiffContentBudget(
 }
 
 export const GIT_DIFF_METHODS = [
+  ...GIT_BLAME_METHODS,
   defineMethod({
     name: 'git.inlineSnapshot',
     permission: 'workspace',
+    share: 'not-shared',
     params: GitFilePath,
     handler: async (params, { runtime, clientKind, requestId }) => {
       const result = await runtime.getRuntimeGitInlineSnapshot(params.worktree, params.filePath)
@@ -43,6 +47,7 @@ export const GIT_DIFF_METHODS = [
   defineMethod({
     name: 'git.applyInlineHunk',
     permission: 'workspace',
+    share: 'not-shared',
     params: GitInlineHunkAction,
     handler: async (params, { runtime }) =>
       runtime.applyRuntimeGitInlineHunk(params.worktree, params)
@@ -50,6 +55,7 @@ export const GIT_DIFF_METHODS = [
   defineMethod({
     name: 'git.diff',
     permission: 'workspace',
+    share: 'not-shared',
     params: GitDiff,
     handler: async (params, { runtime, clientKind, requestId }) =>
       runtime.getRuntimeGitDiff(
@@ -65,6 +71,7 @@ export const GIT_DIFF_METHODS = [
   defineMethod({
     name: 'git.branchDiff',
     permission: 'workspace',
+    share: 'not-shared',
     params: GitBranchDiff,
     handler: async (params, { runtime, clientKind, requestId }) =>
       runtime.getRuntimeGitBranchDiff(
@@ -79,6 +86,7 @@ export const GIT_DIFF_METHODS = [
   defineMethod({
     name: 'git.commitDiff',
     permission: 'workspace',
+    share: 'not-shared',
     params: GitCommitDiff,
     handler: async (params, { runtime, clientKind, requestId }) =>
       runtime.getRuntimeGitCommitDiff(

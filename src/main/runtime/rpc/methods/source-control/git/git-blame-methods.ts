@@ -9,6 +9,7 @@ export const GIT_BLAME_METHODS = [
   defineMethod({
     name: 'git.blame',
     permission: 'workspace',
+    share: 'not-shared',
     params: GitBlame,
     handler: async (params, { runtime, clientId, connectionId, signal, clientKind, requestId }) => {
       if (!('mode' in params)) {

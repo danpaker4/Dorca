@@ -22,6 +22,7 @@ import { submitDiffSectionComment } from './diff-section-comment-submit'
 import type { DiffSectionItemProps } from './diff-section-item-props'
 import { useDiffSectionModelLifecycle } from './use-diff-section-model-lifecycle'
 import { hasLayoutBox } from '@/lib/list-interaction/virtualized-hidden-row-measurement'
+import { Collapse } from '@/components/ui/collapse'
 import { DiffSectionSaveConflictBar } from './DiffSectionSaveConflictBar'
 import { MonacoDiffGitBlame } from '../../git-blame/MonacoDiffGitBlame'
 
@@ -244,6 +245,7 @@ export function DiffSectionItem({
       }
       setModifiedEditor(null)
       setOriginalEditor(null)
+      disposeDiffModels()
     })
 
     if (!isEditable) {
@@ -331,7 +333,7 @@ export function DiffSectionItem({
           onOverwrite={() => void handleSectionSaveRef.current(index, 'overwrite')}
         />
       )}
-      {!section.collapsed && (
+      <Collapse open={!section.collapsed}>
         <DiffSectionBody
           section={section}
           index={index}
@@ -351,33 +353,33 @@ export function DiffSectionItem({
           onSaveLimitedDiff={() => void handleSectionSaveRef.current(index)}
           onMount={handleMount}
         />
-      )}
-      {blameFile && !section.collapsed && !isLargeDiffLimited && (
-        <MonacoDiffGitBlame
-          fileId={blameFile.id}
-          originalEditor={originalEditor}
-          modifiedEditor={modifiedEditor}
-          relativePath={section.path}
-          originalRelativePath={section.oldPath ?? section.path}
-          originalRevision={
-            section.area
-              ? undefined
-              : (blameFile.branchCompare?.mergeBase ??
-                blameFile.commitCompare?.parentOid ??
-                undefined)
-          }
-          modifiedRevision={
-            section.area
-              ? undefined
-              : (blameFile.branchCompare?.headOid ??
-                blameFile.commitCompare?.commitOid ??
-                undefined)
-          }
-          originalContent={section.originalContent}
-          modifiedContent={section.modifiedContent}
-          sideBySide={sideBySide}
-        />
-      )}
+        {blameFile && !section.collapsed && !isLargeDiffLimited && (
+          <MonacoDiffGitBlame
+            fileId={blameFile.id}
+            originalEditor={originalEditor}
+            modifiedEditor={modifiedEditor}
+            relativePath={section.path}
+            originalRelativePath={section.oldPath ?? section.path}
+            originalRevision={
+              section.area
+                ? undefined
+                : (blameFile.branchCompare?.mergeBase ??
+                  blameFile.commitCompare?.parentOid ??
+                  undefined)
+            }
+            modifiedRevision={
+              section.area
+                ? undefined
+                : (blameFile.branchCompare?.headOid ??
+                  blameFile.commitCompare?.commitOid ??
+                  undefined)
+            }
+            originalContent={section.originalContent}
+            modifiedContent={section.modifiedContent}
+            sideBySide={sideBySide}
+          />
+        )}
+      </Collapse>
     </div>
   )
 }

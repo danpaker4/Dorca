@@ -3,6 +3,7 @@ import type { EditorTypography } from '../../../../../../shared/editor/editor-ty
 import { monacoTypographyOptions } from '@/lib/editor/appearance/editor-typography'
 import { PLUGIN_SYNTAX_EDITOR_OPTIONS } from '@/lib/monaco-languages/plugin-syntax-editor-options'
 import { monacoFindOptions } from '../../monaco/monaco-find-options'
+import { MONACO_TOP_PADDING } from '../../monaco/monaco-surface-insets'
 import { buildEditorUnicodeHighlightOptions } from '../../monaco/editor-unicode-highlight-options'
 import { buildDiffEditorWordWrapOptions } from './diff-editor-word-wrap-options'
 import { buildDiffEditorWhitespaceOptions } from './diff-editor-whitespace-options'
@@ -42,7 +43,7 @@ export function buildDiffEditorOptions({
     automaticLayout: true,
     renderOverviewRuler: true,
     scrollbar: diffEditorScrollbarOptions,
-    padding: { top: 0 },
+    padding: MONACO_TOP_PADDING,
     find: monacoFindOptions,
     unicodeHighlight: buildEditorUnicodeHighlightOptions(language)
   }
