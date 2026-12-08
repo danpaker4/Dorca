@@ -1,0 +1,262 @@
+name: Dorca release with approval
+run-name: Dorca approval ${{ inputs.source_sha || inputs.version || 'from main' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Dorca version. Blank increments the patch version when preparing from main.'
+        type: string
+        required: false
+      upstream_tag:
+        description: 'Official Orca stable tag. Blank selects the latest stable release when preparing from main.'
+        type: string
+        required: false
+      source_sha:
+        description: 'Full commit SHA of a prepared Dorca candidate pushed to this repository.'
+        type: string
+        required: false
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: dorca-release
+  cancel-in-progress: false
+
+env:
+  ORCA_BACKGROUND_LAUNCH: '1'
+  ORCA_PNPM_GLOBAL_VIRTUAL_STORE: '0'
+  CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+jobs:
+  prepare:
+    if: github.repository == 'danpaker4/Dorca' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      commit: ${{ steps.candidate.outputs.commit }}
+      version: ${{ steps.candidate.outputs.version }}
+      artifact: ${{ steps.source.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+      - name: Check publish approval settings
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node config/scripts/dorca-approved-release.mjs check-approval
+      - name: Prepare a candidate from main
+        if: inputs.source_sha == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DORCA_RELEASE_VERSION: ${{ inputs.version }}
+          DORCA_UPSTREAM_TAG: ${{ inputs.upstream_tag }}
+        run: node config/scripts/dorca-release.mjs prepare
+      - name: Record the release candidate
+        id: candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DORCA_SOURCE_SHA: ${{ inputs.source_sha }}
+          DORCA_RELEASE_VERSION: ${{ inputs.version }}
+          DORCA_UPSTREAM_TAG: ${{ inputs.upstream_tag }}
+        run: node config/scripts/dorca-approved-release.mjs candidate
+      - uses: actions/upload-artifact@v7
+        id: source
+        with:
+          name: dorca-source-${{ steps.candidate.outputs.commit }}
+          path: ${{ runner.temp }}/dorca-source
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
+
+  build:
+    name: Build ${{ matrix.platform }}
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-x64
+            runner: windows-2025
+            node_options: --max-old-space-size=6144
+          - platform: macos-arm64
+            runner: macos-15
+            arch: arm64
+            node_options: --max-old-space-size=4096
+          - platform: macos-x64
+            runner: macos-15-intel
+            arch: x64
+            node_options: --max-old-space-size=4096
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    env:
+      NODE_OPTIONS: ${{ matrix.node_options }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.artifact }}
+          path: ${{ runner.temp }}/dorca-source
+      - name: Check out the exact candidate commit
+        shell: bash
+        env:
+          CANDIDATE_COMMIT: ${{ needs.prepare.outputs.commit }}
+        run: |
+          git fetch --no-tags "$RUNNER_TEMP/dorca-source/candidate.bundle" refs/dorca/approval-candidate
+          test "$(git rev-parse FETCH_HEAD)" = "$CANDIDATE_COMMIT"
+          git checkout --detach FETCH_HEAD
+      - uses: ./.github/actions/install-node-dependencies
+        with:
+          native-runtime: node
+      - uses: ./.github/actions/install-mobile-dependencies
+      - name: Check updater and release behavior on Windows
+        if: runner.os == 'Windows'
+        run: >-
+          pnpm exec vitest run --config config/vitest.config.ts --maxWorkers=2
+          config/scripts/dorca-release.test.mjs
+          config/scripts/dorca-mac-assets.test.mjs
+          config/scripts/dorca-upstream-integration.test.mjs
+          src/main/typescript-navigation/typescript-language-server.test.ts
+          src/renderer/src/components/editor/monaco-ts-project-service.test.ts
+          src/renderer/src/components/editor/monaco-ts-workspace-navigation.test.ts
+          src/renderer/src/components/editor/monaco-ts-workspace-reference-limits.test.ts
+          src/renderer/src/lib/editor/monaco/typescript-highlight-worker.test.ts
+          src/main/updater/releases/updater-release-builds.test.ts
+          src/main/updater/updater.dorca-release.test.ts
+      - name: Typecheck and validate the release changes
+        if: runner.os == 'Windows'
+        env:
+          ORCA_CODE_QUALITY_BASE: ${{ github.sha }}
+        run: |
+          pnpm tc
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm check:changed
+      - name: Check the macOS release configuration
+        if: runner.os == 'macOS'
+        run: >-
+          pnpm exec vitest run --config config/vitest.config.ts --maxWorkers=2
+          config/scripts/dorca-mac-assets.test.mjs
+          src/renderer/src/lib/editor/monaco/typescript-highlight-worker.test.ts
+      - name: Build Dorca and its native components
+        run: pnpm run build:release
+      - name: Package Windows installer and update metadata
+        if: runner.os == 'Windows'
+        run: >-
+          pnpm exec electron-builder --config config/electron-builder.config.cjs
+          --win nsis --x64 --publish never
+      - name: Verify Windows installer, app identity and update feed
+        if: runner.os == 'Windows'
+        run: node config/scripts/dorca-release.mjs verify
+      - name: Package and verify macOS installer
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          MAC_ARCH: ${{ matrix.arch }}
+        run: |
+          pnpm exec electron-builder --config config/electron-builder.dorca-mac.config.cjs \
+            --config.dmg.artifactName='dorca-macos-${arch}.${ext}' \
+            --mac dmg --"$MAC_ARCH" --publish never
+          node config/scripts/verify-dorca-mac-installer.mjs
+      - name: Stage Windows assets
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/dorca-build"
+          cp dist/dorca-windows-setup.exe dist/dorca-windows-setup.exe.blockmap dist/latest.yml "$RUNNER_TEMP/dorca-build/"
+      - name: Stage macOS assets
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          MAC_ARCH: ${{ matrix.arch }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/dorca-build"
+          cp "dist/dorca-macos-$MAC_ARCH.dmg" ".build/dorca-mac/$MAC_ARCH.json" "$RUNNER_TEMP/dorca-build/"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dorca-build-${{ needs.prepare.outputs.commit }}-${{ matrix.platform }}
+          path: ${{ runner.temp }}/dorca-build
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+          retention-days: 14
+
+  assemble:
+    name: Prepare installers and notes for approval
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    outputs:
+      artifact: ${{ steps.release.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.artifact }}
+          path: ${{ runner.temp }}/dorca-source
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: dorca-build-${{ needs.prepare.outputs.commit }}-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/dorca-dist
+      - name: Assemble the verified installers and release notes
+        run: node config/scripts/dorca-approved-release.mjs assemble
+      - uses: actions/upload-artifact@v7
+        id: release
+        with:
+          name: dorca-v${{ needs.prepare.outputs.version }}-for-approval
+          path: |
+            ${{ runner.temp }}/dorca-dist/dorca-windows-setup.exe
+            ${{ runner.temp }}/dorca-dist/dorca-windows-setup.exe.blockmap
+            ${{ runner.temp }}/dorca-dist/dorca-macos-arm64.dmg
+            ${{ runner.temp }}/dorca-dist/dorca-macos-x64.dmg
+            ${{ runner.temp }}/dorca-dist/latest.yml
+            ${{ runner.temp }}/dorca-dist/latest-mac.yml
+            ${{ runner.temp }}/dorca-dist/release-notes.md
+            ${{ runner.temp }}/dorca-dist/checksums.json
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+          retention-days: 14
+
+  publish:
+    name: Publish Dorca v${{ needs.prepare.outputs.version }}
+    needs: [prepare, assemble]
+    runs-on: ubuntu-latest
+    environment: dorca-release-approval
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.artifact }}
+          path: ${{ runner.temp }}/dorca-source
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.assemble.outputs.artifact }}
+          path: ${{ runner.temp }}/dorca-dist
+      - name: Publish the approved release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node config/scripts/dorca-approved-release.mjs publish

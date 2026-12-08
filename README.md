@@ -52,6 +52,14 @@ To release your own Dorca changes, open that workflow, choose **Run workflow** o
 
 Dorca's release version and integrated Orca tag are recorded separately in `config/dorca-release.json`; this keeps Dorca updates increasing even when Orca changes its own version. Versions start at 2.0.0 because the original installer internally reported 1.4.214.
 
+### Publishing with approval
+
+Use [Dorca release with approval](https://github.com/danpaker4/Dorca/actions/workflows/dorca-release-approval.yml) on `main` when you want Windows, Intel Mac, and Apple Silicon Mac installers ready together. Leave the source SHA blank to integrate from `main` using the usual version and upstream tag inputs. For conflicts resolved locally, push a candidate that includes updated release metadata, then enter its full commit SHA. Put release highlights and links to the included Orca releases in `docs/releases/dorca-<version>.md` to include them in the notes.
+
+Once all three builds pass, the Actions run summary shows the release notes and installer downloads. Choose **Review deployments → Approve and deploy** to publish those files. The build artifacts are available for 14 days. This workflow shares the automatic release workflow's concurrency group so the two runs cannot publish over one another.
+
+For first-time setup, configure the `dorca-release-approval` GitHub environment with `danpaker4` as the required reviewer and limit deployments to `main`. Allow self-approval so the reviewer can also start the workflow.
+
 ### ✨ Dorca Custom Features & Shortcuts
 
 - **Cross-File Go to Definition & Route Navigation _(TypeScript / JavaScript)_:**
