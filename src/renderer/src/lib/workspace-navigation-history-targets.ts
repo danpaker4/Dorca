@@ -6,7 +6,6 @@ import {
 } from '@/lib/workspace/tabs/tab-type-cycle'
 import { activateCyclableTab } from '@/lib/workspace/tabs/ipc-tab-switch'
 import { detectLanguage } from '../../../shared/editor-language/editor-language-detect'
-import { getOpenedEditFileIdAfterOpen } from '@/store/slices/editor/file-ids/editor-file-ids'
 import { scheduleEditorLineReveal } from '@/store/slices/editor/focus/editor-focus-reveal'
 import {
   mountedEditorsByFileId,
@@ -149,7 +148,7 @@ export function applyHistoryEntry(entry: NavHistoryEntry): boolean {
     }
 
     // Re-open closed or replaced preview editor tab, matching VS Code's Go Back behavior.
-    state.openFile(
+    const openedFileId = state.openFile(
       {
         filePath: entry.filePath,
         relativePath: entry.relativePath,
@@ -163,11 +162,6 @@ export function applyHistoryEntry(entry: NavHistoryEntry): boolean {
         targetGroupId: state.activeGroupIdByWorktree?.[worktreeId],
         recordReplacedPreview: true
       }
-    )
-    const openedFileId = getOpenedEditFileIdAfterOpen(
-      useAppStore.getState(),
-      entry.filePath,
-      worktreeId
     )
     if (openedFileId) {
       entry.fileId = openedFileId

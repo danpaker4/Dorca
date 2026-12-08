@@ -2,7 +2,6 @@ import type * as Monaco from 'monaco-editor'
 import type { editor, IPosition, IRange } from 'monaco-editor'
 import { URI } from 'monaco-editor/esm/vs/base/common/uri.js'
 import { useAppStore } from '@/store'
-import { getOpenedEditFileIdAfterOpen } from '@/store/slices/editor/file-ids/editor-file-ids'
 import { scheduleEditorLineReveal } from '@/store/slices/editor/focus/editor-focus-reveal'
 import { detectLanguage } from '../../../../shared/editor-language/editor-language-detect'
 import {
@@ -81,7 +80,7 @@ export function registerWorkspaceEditorOpener(monaco: typeof Monaco): void {
       ) {
         state.makePreviewFilePermanent?.(sourceCtx.fileId)
       }
-      state.openFile(
+      const fileId = state.openFile(
         {
           filePath: targetFilePath,
           relativePath: targetRelativePath,
@@ -97,11 +96,6 @@ export function registerWorkspaceEditorOpener(monaco: typeof Monaco): void {
         }
       )
 
-      const fileId = getOpenedEditFileIdAfterOpen(
-        useAppStore.getState(),
-        targetFilePath,
-        targetCtx.worktreeId
-      )
       recordExplicitEditorJump({
         worktreeId: targetCtx.worktreeId,
         source: sourceCtx
