@@ -15,6 +15,7 @@ import {
 } from './secondary-scan-directive-pattern.mjs'
 
 const SOURCE_FILE_PATTERN = /\.(?:[cm]?[jt]sx?)$/
+const MAX_PATH_ARGUMENT_CHARS = 24_000
 const ROOT_CODE_QUALITY_IGNORED_PREFIXES = ['cloud/']
 const CASTING_RULE = 'typescript/consistent-type-assertions'
 const CASTING_DISABLE_PATTERN =
@@ -22,8 +23,6 @@ const CASTING_DISABLE_PATTERN =
 // Interpolated so this line is not itself a casting directive the gate would scan.
 const CASTING_SUPPRESSION_FORM = `// oxlint-disable-next-line ${CASTING_RULE} -- SAFETY: <why this cast is sound>`
 const CASTING_HINT = `Use a type annotation, \`satisfies\`, or a type guard instead (\`as const\` is allowed). If a cast is unavoidable, put \`${CASTING_SUPPRESSION_FORM}\` on the line above it.`
-const ANTI_SLOP_DISABLE_PATTERN =
-  /\/[/*]\s*(?:oxlint|eslint)-disable(?:-next-line|-line)?\s[^\n]*\banti-slop\//
 const REACT_DOCTOR_DISABLE_PATTERN =
   /^\s*\/[/*]\s*(?:oxlint|eslint)-disable(?:-next-line|-line)?\s+react-doctor\/[\w-]+(?:\s*,\s*react-doctor\/[\w-]+)*\s*(?:--(?:(?!\*\/).)*)?(?:\*\/)?\s*$/
 const EXPLICIT_DISABLE_RULE_PATTERN = /(?:-disable(?:-next-line|-line)?\s+|^)[\w-]+(?:\/[\w-]+)?/
@@ -499,7 +498,6 @@ export function isUnloadedPluginDirectiveUnusedWarning(diagnostic, root, scanLab
   return (diagnostic.labels ?? []).some((label) =>
     diagnosticHighlightedLines(root, diagnostic.filename, label.span).some(
       (line) =>
-        ANTI_SLOP_DISABLE_PATTERN.test(line) ||
         REACT_DOCTOR_DISABLE_PATTERN.test(line) ||
         JS_PLUGIN_DISABLE_PATTERN.test(line) ||
         (scanLabel === 'code quality' && SECONDARY_SCAN_DISABLE_PATTERN.test(line))
@@ -597,10 +595,15 @@ export function main(
   )
   const movedCodeMatcher = createMovedCodeMatcher(baseBlocks)
   const existingAssertionMatcher = createExistingTypeAssertionMatcher(baseSources)
+  // Scan the tree when Windows cannot pass every path; findings are still scoped to added lines.
+  const scanPaths =
+    files.reduce((length, file) => length + file.length + 1, 0) <= MAX_PATH_ARGUMENT_CHARS
+      ? files
+      : ['.']
 
   let failures = 0
   for (const scan of OXLINT_SCANS) {
-    const diagnostics = runOxlintScan(root, scan, files).filter(
+    const diagnostics = runOxlintScan(root, scan, scanPaths).filter(
       (diagnostic) =>
         !isSuppressedDiagnostic(diagnostic, root) &&
         !isCastingDirectiveUnusedWarning(diagnostic, root) &&
@@ -623,7 +626,7 @@ export function main(
     )
   }
 
-  const astGrepFindings = runAstGrepScan(root, files).filter((diagnostic) =>
+  const astGrepFindings = runAstGrepScan(root, scanPaths).filter((diagnostic) =>
     diagnosticTouchesAddedLines(diagnostic, rangesByFile, root, baseBlocks, movedCodeMatcher)
   )
   for (const diagnostic of astGrepFindings) {

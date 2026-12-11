@@ -54,8 +54,7 @@ declare module 'monaco-editor/esm/vs/language/typescript/lib/typescriptServices.
 }
 
 declare module 'monaco-editor/esm/vs/common/initialize.js' {
-  import type { TypeScriptWorker } from 'monaco-editor/esm/vs/language/typescript/tsWorker.js'
-  export function initialize(
-    create: (...args: ConstructorParameters<typeof TypeScriptWorker>) => TypeScriptWorker
+  export function initialize<Context, CreateData>(
+    create: (context: Context, createData: CreateData) => object
   ): void
 }

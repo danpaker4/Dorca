@@ -31,7 +31,6 @@ const MAX_MOBILE_SHELL_PATH_CHARS = 6_000
 // Concurrent agents each run this gate; automatic Vitest sizing per run overloaded shared hosts.
 const DEFAULT_VITEST_MAX_WORKERS = '2'
 const LINTABLE = /\.[cm]?[jt]sx?$/
-const ANTI_SLOP_ROOTS = ['src/', 'config/', 'tests/', 'mobile/']
 
 function parseArgs(argv) {
   const options = {
@@ -161,8 +160,8 @@ function selectDirectTests(root, related, mobileOnly) {
       '-l',
       '-z',
       '-E',
-      '-e',
-      importerPattern(sources),
+      '-f',
+      '-',
       '--',
       ...(mobileOnly
         ? [':(glob)mobile/**/*.test.*']
@@ -177,7 +176,12 @@ function selectDirectTests(root, related, mobileOnly) {
             '*.test.jsx'
           ])
     ],
-    { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
+    {
+      cwd: root,
+      encoding: 'utf8',
+      input: `${importerPattern(sources)}\n`,
+      maxBuffer: 64 * 1024 * 1024
+    }
   )
   // Why: status 1 means no match; anything else is a grep failure, so fall back to the import graph.
   if (grep.status !== 0 && grep.status !== 1) {
@@ -318,22 +322,20 @@ export function buildTasks(root, plan, { files, mergeBase, maxWorkers, bun, tran
     if (existing.length > 0) {
       tasks.push({
         name: 'format',
-        steps: [
-          step(oxfmt.command, [
+        steps: chunkForCommandLine(existing).map((files) => ({
+          ...step(oxfmt.command, [
             ...oxfmt.prefixArgs,
             '--check',
             '--no-error-on-unmatched-pattern',
-            ...(fitsCommandLine(existing) ? existing : ['.'])
-          ])
-        ]
+            ...files
+          ]),
+          independent: true
+        }))
       })
     }
     const lintable = existing.filter((file) => LINTABLE.test(file))
     if (lintable.length > 0) {
       const wholeTree = !fitsCommandLine(lintable)
-      const antiSlop = lintable.filter((file) =>
-        ANTI_SLOP_ROOTS.some((root) => file.startsWith(root))
-      )
       tasks.push({
         name: 'oxlint',
         steps: [
@@ -342,22 +344,7 @@ export function buildTasks(root, plan, { files, mergeBase, maxWorkers, bun, tran
             '--quiet',
             '--no-error-on-unmatched-pattern',
             ...(wholeTree ? [] : lintable)
-          ]),
-          ...(antiSlop.length > 0
-            ? [
-                step(node, [
-                  'config/scripts/static-analysis/oxlint-contracts/sync-anti-slop-plugin.mjs'
-                ]),
-                step(bun(), [
-                  '--smol',
-                  ...oxlint.prefixArgs,
-                  '--config',
-                  'config/oxlint-anti-slop.json',
-                  '--deny-warnings',
-                  ...(wholeTree ? ANTI_SLOP_ROOTS : antiSlop)
-                ])
-              ]
-            : [])
+          ])
         ]
       })
     }

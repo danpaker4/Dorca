@@ -16,6 +16,7 @@ export function endProgrammaticContentSync(modelKey: string): void {
   programmaticContentSyncDepthByModelKey.set(modelKey, depth - 1)
 }
 
+/** Runs a model sync whose content events no pane may report as user edits. */
 export function withProgrammaticContentSync(
   modelKey: string,
   isApplyingRef: { current: boolean },

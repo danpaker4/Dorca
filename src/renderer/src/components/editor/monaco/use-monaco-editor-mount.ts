@@ -20,6 +20,7 @@ import {
 } from './monaco-view-state-persistence'
 import {
   isStaleCachedEditorText,
+  isTabShowingDiskText,
   mayPushTabTextIntoModel,
   requestStaleCacheReload,
   settleStaleCacheReload
@@ -135,7 +136,12 @@ export function useMonacoEditorMount(params: MonacoEditorMountParams): OnMount {
               editorInstance,
               contentRef.current,
               contentSyncModeRef.current,
-              currentContentSnapshot
+              currentContentSnapshot,
+              {
+                diskText:
+                  contentSyncModeRef.current === 'undoable' &&
+                  isTabShowingDiskText(fileIdRef.current)
+              }
             )
           ) {
             lastSyncedContentRef.current = contentRef.current
