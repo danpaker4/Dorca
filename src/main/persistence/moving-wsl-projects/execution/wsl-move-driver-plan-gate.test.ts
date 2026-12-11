@@ -1,7 +1,6 @@
-import { describe, expect, it, vi } from 'vitest'
+import { assert, describe, expect, it, vi } from 'vitest'
 import { wslMoveJournalKey } from '../../../../shared/wsl-move/wsl-move-cutover'
 import type { WslMoveDriverDeps } from './wsl-move-driver-ports'
-import type { WslMovePrepared } from './wsl-move-driver-plan'
 
 vi.mock('../../../wsl/host-lifecycle/wsl-host-gate', () => ({
   wslHostsAcceptNewWork: () => true
@@ -82,8 +81,8 @@ function relaunchedDeps(inFlightAutomationRunIds: string[] = []) {
 
 async function blockersOf(deps: WslMoveDriverDeps) {
   const prepared = await prepareWslMove(deps, { distro: 'Ubuntu' }, 'move-1', new Date(0))
-  expect(prepared).toHaveProperty('blockers')
-  return (prepared as WslMovePrepared).blockers
+  assert('blockers' in prepared)
+  return prepared.blockers
 }
 
 describe("a planned move's terminal gate", () => {

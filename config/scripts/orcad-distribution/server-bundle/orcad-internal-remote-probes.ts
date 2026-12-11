@@ -2,6 +2,7 @@ import { constants, closeSync, fstatSync, openSync, readFileSync, readSync } fro
 import { createConnection } from 'node:net'
 import process from 'node:process'
 import { ORCAD_STOP_REQUESTS_CAPABILITY } from '../../../../src/shared/remote-runtime/orcad-lifecycle/orcad-stop-request'
+import { isRecord } from '../../../../src/shared/orcad-migration/orcad-migration-manifest-fields'
 import {
   ORCAD_STDIO_BRIDGE_READY,
   ORCAD_STDIO_BRIDGE_REFUSED
@@ -55,16 +56,15 @@ export function runOrcadInternalReadReadinessPid(readinessPath: string | undefin
     process.exit(1)
   }
   try {
-    const parsed = JSON.parse(readFileSync(readinessPath, 'utf8')) as {
-      type?: unknown
-      health?: { pid?: unknown; stopRequests?: unknown }
+    const parsed: unknown = JSON.parse(readFileSync(readinessPath, 'utf8'))
+    if (!isRecord(parsed) || parsed.type !== 'orca_server_ready' || !isRecord(parsed.health)) {
+      process.exit(1)
     }
-    const pid = parsed?.type === 'orca_server_ready' ? parsed.health?.pid : null
+    const { pid, stopRequests } = parsed.health
     if (typeof pid !== 'number' || !Number.isSafeInteger(pid) || pid <= 1) {
       process.exit(1)
     }
-    const mode =
-      parsed.health?.stopRequests === ORCAD_STOP_REQUESTS_CAPABILITY ? 'request' : 'signal'
+    const mode = stopRequests === ORCAD_STOP_REQUESTS_CAPABILITY ? 'request' : 'signal'
     process.stdout.write(`${String(pid)}:${mode}`)
   } catch {
     process.exit(1)
@@ -75,7 +75,17 @@ export function runOrcadInternalReadReadinessPid(readinessPath: string | undefin
 export function runOrcadInternalOwnerAdmission(ownersJson: string | undefined): void {
   let owners: { name: string; path: string }[]
   try {
-    owners = JSON.parse(ownersJson ?? '[]') as { name: string; path: string }[]
+    const parsed: unknown = JSON.parse(ownersJson ?? '[]')
+    if (
+      !Array.isArray(parsed) ||
+      !parsed.every(
+        (owner: unknown): owner is { name: string; path: string } =>
+          isRecord(owner) && typeof owner.name === 'string' && typeof owner.path === 'string'
+      )
+    ) {
+      throw new TypeError('Invalid owner list')
+    }
+    owners = parsed
   } catch {
     process.stdout.write('UNVERIFIABLE owner-list\n', () => process.exit(0))
     return
@@ -129,19 +139,16 @@ export function runOrcadInternalOwnerAdmission(ownersJson: string | undefined): 
       ) {
         return invalid(owner)
       }
-      const record = JSON.parse(buffer.subarray(0, bytes).toString('utf8')) as {
-        pid?: unknown
-        machineIdentity?: unknown
-        bootId?: unknown
-        acquiredAt?: unknown
-        startedAt?: unknown
+      const record: unknown = JSON.parse(buffer.subarray(0, bytes).toString('utf8'))
+      if (!isRecord(record)) {
+        return invalid(owner)
       }
-      const pid = record?.pid
+      const { pid } = record
       if (typeof pid !== 'number' || !Number.isSafeInteger(pid) || pid <= 0) {
         return invalid(owner)
       }
       const recMachine =
-        typeof record?.machineIdentity === 'string' && record.machineIdentity
+        typeof record.machineIdentity === 'string' && record.machineIdentity
           ? record.machineIdentity
           : null
       if (recMachine && hostMachineId) {
@@ -149,7 +156,7 @@ export function runOrcadInternalOwnerAdmission(ownersJson: string | undefined): 
           return invalid(owner)
         }
         if (
-          typeof record?.bootId === 'string' &&
+          typeof record.bootId === 'string' &&
           record.bootId &&
           hostBootId &&
           hostBootId !== record.bootId
@@ -158,9 +165,9 @@ export function runOrcadInternalOwnerAdmission(ownersJson: string | undefined): 
         }
       }
       const rawStart =
-        typeof record?.acquiredAt === 'string' && record.acquiredAt
+        typeof record.acquiredAt === 'string' && record.acquiredAt
           ? record.acquiredAt
-          : typeof record?.startedAt === 'string'
+          : typeof record.startedAt === 'string'
             ? record.startedAt
             : ''
       const startToken = rawStart && !/\s/.test(rawStart) ? ` ${rawStart}` : ''
