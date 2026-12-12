@@ -11,14 +11,20 @@ type GenericUpdateFeedOptions = {
   useMultipleRangeRequest: false
 }
 
-/** electron-updater reads `latest.yml` on every Windows arch; native ARM64 must read its own manifest. */
-export function getGenericUpdateFeedOptions(url: string): GenericUpdateFeedOptions {
+/** Dorca publishes latest.yml for Windows x64 and uses a separate manifest for native ARM64. */
+export function getGenericUpdateFeedOptions(
+  url: string,
+  {
+    platform = process.platform,
+    arch = process.arch
+  }: { platform?: NodeJS.Platform; arch?: string } = {}
+): GenericUpdateFeedOptions {
   return {
     provider: 'generic',
     url,
     // GitHub's release CDN rejects multipart ranges with 501, forcing a full download instead of a differential one.
     useMultipleRangeRequest: false,
-    ...(isWindowsArm64() && { channel: WINDOWS_ARM64_UPDATE_CHANNEL })
+    ...(isWindowsArm64(platform, arch) && { channel: WINDOWS_ARM64_UPDATE_CHANNEL })
   }
 }
 

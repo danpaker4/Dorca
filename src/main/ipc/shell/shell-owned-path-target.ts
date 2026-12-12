@@ -101,7 +101,11 @@ export function localFileUriPath(rawUri: string): string | null {
   } catch {
     return null
   }
-  if (parsed.protocol !== 'file:' || (parsed.hostname && parsed.hostname !== 'localhost')) {
+  if (
+    parsed.protocol !== 'file:' ||
+    (parsed.hostname && parsed.hostname !== 'localhost') ||
+    parsed.pathname.startsWith('//')
+  ) {
     return null
   }
   try {

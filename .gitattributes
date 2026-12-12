@@ -32,7 +32,7 @@
 /mobile/patches/*.patch -text
 # Review xterm-src/ instead of generated bundle hunks.
 /config/patches/@xterm__xterm@*.patch -diff
-/config/patches/xterm-src/*.patch text eol=lf
+/config/patches/xterm-src/*.patch text eol=lf whitespace=-blank-at-eol
 # pnpm parses these unified diffs during Windows installs; keep checkout bytes stable.
 /mobile/patches/*.patch -text
 # Collapse generated wrappers but keep diffs available; tests compare LF bytes.

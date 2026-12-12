@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from 'vitest'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -10,12 +10,9 @@ import {
   typeScriptLanguageServerBinary
 } from '../../shared/remote-runtime/orcad-distribution/typescript-language-server-artifacts'
 import type { TypeScriptNavigationRequest } from '../../shared/editor-language/typescript-navigation'
+import { installRealWorkerThreadChildProcesses } from '../worker-thread-child-process/worker-thread-child-process-real.test-fixtures'
 
-vi.mock(
-  '../worker-thread-child-process/worker-thread-child-process',
-  async () =>
-    import('../worker-thread-child-process/worker-thread-child-process-in-process.test-fixtures')
-)
+installRealWorkerThreadChildProcesses()
 
 const {
   copyPackagedTypeScriptLanguageServer

@@ -1,0 +1,6 @@
+- The Codex model picker refreshes its catalog when you open it after 15 minutes. OpenCode also refreshes stale model lists on demand. [Orca v1.4.306](https://github.com/stablyai/orca/releases/tag/v1.4.306)
+- Phone chats use consistent text sizing, group routine updates, and show each item that needs a decision on its own card. [Orca v1.4.307](https://github.com/stablyai/orca/releases/tag/v1.4.307)
+- Interactive MCP Apps open under tool calls in Claude and Codex chats. You can enter a prompt with `/plan` to switch modes and send it in one step. [Orca v1.4.307](https://github.com/stablyai/orca/releases/tag/v1.4.307)
+- The browser can import or refresh a single site's login from another browser. Workspace Cleanup lets you review what will be removed, pin workspaces to keep, and apply your changes in one dialog. [Orca v1.4.307](https://github.com/stablyai/orca/releases/tag/v1.4.307)
+- Linux adds a system tray option and unread badges on supported docks. Windows and WSL get fixes for terminal startup, PATH lookup, and resuming agents after shutdown. [Orca v1.4.307](https://github.com/stablyai/orca/releases/tag/v1.4.307)
+- On Windows, the minimize, maximize, and close buttons blend into the title bar again. [Orca v1.4.308](https://github.com/stablyai/orca/releases/tag/v1.4.308)

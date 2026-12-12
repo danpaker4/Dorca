@@ -8,6 +8,37 @@ const {
   getWindowsUpdateChannelPublishOptions
 } = require('../windows-package-architecture.cjs')
 
+function loadBuilderConfigWithEnv(overrides) {
+  const configPath = require.resolve('../electron-builder.config.cjs')
+  const saved = new Map()
+  for (const key of [
+    'ORCA_WIN_HOURLY',
+    'ORCA_WIN_ADHOC',
+    'ORCA_HOURLY_BUILD_VERSION',
+    'ORCA_ADHOC_BUILD_VERSION',
+    'ORCA_WINDOWS_ARM64_BUILD'
+  ]) {
+    saved.set(key, process.env[key])
+    delete process.env[key]
+  }
+  for (const [key, value] of Object.entries(overrides)) {
+    process.env[key] = value
+  }
+  delete require.cache[configPath]
+  try {
+    return require(configPath)
+  } finally {
+    delete require.cache[configPath]
+    for (const [key, value] of saved.entries()) {
+      if (value === undefined) {
+        delete process.env[key]
+      } else {
+        process.env[key] = value
+      }
+    }
+  }
+}
+
 describe('Windows package architecture', () => {
   it('gives native ARM64 installers a distinct name', () => {
     expect(getWindowsInstallerArtifactName({ ORCA_WINDOWS_ARM64_BUILD: '1' })).toBe(
@@ -35,5 +66,21 @@ describe('Windows package architecture', () => {
     const customEnv = { ELECTRON_BUILDER_7Z_FILTER: 'BCJ' }
     applyWindowsInstallerArchiveFilter(customEnv)
     expect(customEnv.ELECTRON_BUILDER_7Z_FILTER).toBe('BCJ')
+  })
+
+  it('keeps Dorca installers unsigned on release and dev channels', () => {
+    const releaseConfig = loadBuilderConfigWithEnv({})
+    expect(releaseConfig.win.executableName).toBe('Dorca')
+    expect(releaseConfig.win.signtoolOptions.publisherName).toBeUndefined()
+    expect(releaseConfig.win.verifyUpdateCodeSignature).toBe(false)
+
+    for (const devEnv of [
+      { ORCA_WIN_HOURLY: '1', ORCA_HOURLY_BUILD_VERSION: '1.4.306-hourly.202612110100' },
+      { ORCA_WIN_ADHOC: '1', ORCA_ADHOC_BUILD_VERSION: '1.4.306-adhoc.20261211010000' }
+    ]) {
+      const devConfig = loadBuilderConfigWithEnv(devEnv)
+      expect(devConfig.win.signtoolOptions.publisherName).toBeUndefined()
+      expect(devConfig.win.verifyUpdateCodeSignature).toBe(false)
+    }
   })
 })
