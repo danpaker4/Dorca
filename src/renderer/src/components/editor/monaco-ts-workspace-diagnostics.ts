@@ -1,5 +1,6 @@
 import type * as Monaco from 'monaco-editor'
 import { useAppStore } from '@/store'
+import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
 import { queryHostTypeScriptDocument } from './monaco-ts-host-navigation'
 import type { ModelWorkspaceContext } from './monaco-ts-workspace-models'
 
@@ -80,11 +81,17 @@ export function attachWorkspaceTypeScriptDiagnostics(
   }
 
   const change = model.onDidChangeContent(schedule)
-  const unsubscribe = useAppStore.subscribe((state, previous) => {
-    if (isActive(state) !== isActive(previous)) {
-      schedule()
+  let wasActive = isActive(useAppStore.getState())
+  const unsubscribe = subscribeAppStoreKeys(
+    ['activeWorktreeId', 'activeFileId', 'activeTabType'],
+    () => {
+      const active = isActive(useAppStore.getState())
+      if (active !== wasActive) {
+        wasActive = active
+        schedule()
+      }
     }
-  })
+  )
   schedule()
   return () => {
     disposed = true

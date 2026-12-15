@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
 import type { editor } from 'monaco-editor'
 import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { getRuntimeGitBlame } from '@/runtime/source-control/git/runtime-git-blame-client'
 import { getRuntimeGitCommitCompare } from '@/runtime/source-control/git/runtime-git-diff-client'
@@ -28,7 +29,10 @@ type MonacoGitBlameProps = {
 
 export function MonacoGitBlame(props: MonacoGitBlameProps): React.JSX.Element {
   const focusCard = useRef(false)
-  const preferredMode = useAppStore((state) => state.settings?.editorGitBlameMode ?? 'current-line')
+  const preferredMode = useAppStoreKey(
+    'settings',
+    (settings) => settings?.editorGitBlameMode ?? 'current-line'
+  )
   const mode = props.mode ?? preferredMode
   const data = useMonacoGitBlame(
     props.source,

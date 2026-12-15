@@ -84,6 +84,7 @@ export function installWorkspaceNavigationHistory(): () => void {
   // Seed initial state if available
   recordFromStoreState(useAppStore.getState())
 
+  // oxlint-disable-next-line app-store-performance/no-wildcard-subscription -- any tab, group or file change can move the current history location.
   const unsubscribeStore = useAppStore.subscribe((state) => {
     recordFromStoreState(state)
   })

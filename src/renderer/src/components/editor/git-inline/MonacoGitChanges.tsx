@@ -1,12 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { editor, KeyCode, KeyMod, Range } from 'monaco-editor'
-import { useAppStore } from '@/store'
+import { useAppStoreEntry, useAppStoreKey } from '@/store/use-app-store-keys'
 import { translate } from '@/i18n/i18n'
-import {
-  selectWorktreesByRepo,
-  selectFolderWorkspaces
-} from '@/store/workspaces/catalog/workspace-record-fields'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { useWorktreeGitCopyHostId } from '@/lib/workspace/ownership/worktree-git-copy'
 import { getRuntimeGitInlineSnapshot } from '@/runtime/source-control/git/runtime-git-inline-client'
@@ -42,13 +38,13 @@ export function MonacoGitChanges({
   const busyRef = useRef(false)
   const [error, setError] = useState<string | null>(null)
   const generation = useRef(0)
-  const file = useAppStore((state) => state.openFiles.find((entry) => entry.id === fileId))
-  const status = useAppStore((state) =>
-    file?.worktreeId ? state.gitStatusByWorktree[file.worktreeId] : undefined
+  const file = useAppStoreKey('openFiles', (openFiles) =>
+    openFiles.find((entry) => entry.id === fileId)
   )
+  const status = useAppStoreEntry('gitStatusByWorktree', file?.worktreeId ?? null)
   const hostId = useWorktreeGitCopyHostId(file?.worktreeId ?? null)
-  const catalog = useAppStore(selectWorktreesByRepo)
-  const folders = useAppStore(selectFolderWorkspaces)
+  const catalog = useAppStoreKey('worktreesByRepo')
+  const folders = useAppStoreKey('folderWorkspaces')
   const worktreeId = file?.worktreeId
   const runtimeEnvironmentId = file?.runtimeEnvironmentId
   const context = useMemo(

@@ -93,7 +93,8 @@ describe('inline Git hunk transactions with real Git', () => {
           bufferContent: change === 'unsaved' ? 'unsaved\n' : snapshot.diskContent
         })
       ).rejects.toThrow(change === 'unsaved' ? /Save this file/ : /stale/)
-      expect(await readFile(join(root, '.git', 'index'))).toEqual(indexBefore)
+      const indexAfter = await readFile(join(root, '.git', 'index'))
+      expect(indexAfter.equals(indexBefore)).toBe(true)
     }
   )
 
