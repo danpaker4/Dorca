@@ -80,7 +80,7 @@ export function registerWorkspaceEditorOpener(monaco: typeof Monaco): void {
       ) {
         state.makePreviewFilePermanent?.(sourceCtx.fileId)
       }
-      const fileId = state.openFile(
+      const opened = state.openFile(
         {
           filePath: targetFilePath,
           relativePath: targetRelativePath,
@@ -92,38 +92,49 @@ export function registerWorkspaceEditorOpener(monaco: typeof Monaco): void {
         {
           preview: true,
           targetGroupId: state.activeGroupIdByWorktree?.[targetCtx.worktreeId],
-          recordReplacedPreview: true
+          recordReplacedPreview: true,
+          requireSelectionForResult: true
         }
       )
 
-      recordExplicitEditorJump({
-        worktreeId: targetCtx.worktreeId,
-        source: sourceCtx
-          ? {
-              fileId: sourceCtx.fileId,
-              filePath: sourceCtx.filePath,
-              relativePath: sourceCtx.relativePath,
-              runtimeEnvironmentId: sourceCtx.runtimeEnvironmentId,
-              lineNumber: sourcePos.lineNumber,
-              column: sourcePos.column
-            }
-          : undefined,
-        target: {
-          fileId,
-          filePath: targetFilePath,
-          relativePath: targetRelativePath,
-          runtimeEnvironmentId: targetCtx.runtimeEnvironmentId,
-          lineNumber: targetLine,
-          column: targetColumn
+      const finishJump = (fileId: string | undefined): void => {
+        if (!fileId) {
+          return
         }
-      })
-      scheduleEditorLineReveal(
-        () => useAppStore.getState(),
-        targetFilePath,
-        targetLine,
-        targetColumn,
-        fileId
-      )
+        recordExplicitEditorJump({
+          worktreeId: targetCtx.worktreeId,
+          source: sourceCtx
+            ? {
+                fileId: sourceCtx.fileId,
+                filePath: sourceCtx.filePath,
+                relativePath: sourceCtx.relativePath,
+                runtimeEnvironmentId: sourceCtx.runtimeEnvironmentId,
+                lineNumber: sourcePos.lineNumber,
+                column: sourcePos.column
+              }
+            : undefined,
+          target: {
+            fileId,
+            filePath: targetFilePath,
+            relativePath: targetRelativePath,
+            runtimeEnvironmentId: targetCtx.runtimeEnvironmentId,
+            lineNumber: targetLine,
+            column: targetColumn
+          }
+        })
+        scheduleEditorLineReveal(
+          () => useAppStore.getState(),
+          targetFilePath,
+          targetLine,
+          targetColumn,
+          fileId
+        )
+      }
+      if (typeof opened === 'string') {
+        finishJump(opened)
+      } else {
+        void opened.then(finishJump)
+      }
       return true
     }
   })

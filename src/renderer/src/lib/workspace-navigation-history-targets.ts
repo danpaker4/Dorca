@@ -148,7 +148,7 @@ export function applyHistoryEntry(entry: NavHistoryEntry): boolean {
     }
 
     // Re-open closed or replaced preview editor tab, matching VS Code's Go Back behavior.
-    const openedFileId = state.openFile(
+    const opened = state.openFile(
       {
         filePath: entry.filePath,
         relativePath: entry.relativePath,
@@ -160,19 +160,28 @@ export function applyHistoryEntry(entry: NavHistoryEntry): boolean {
       {
         preview: true,
         targetGroupId: state.activeGroupIdByWorktree?.[worktreeId],
-        recordReplacedPreview: true
+        recordReplacedPreview: true,
+        requireSelectionForResult: true
       }
     )
-    if (openedFileId) {
-      entry.fileId = openedFileId
+    const finishRestore = (fileId: string | undefined): void => {
+      if (!fileId) {
+        return
+      }
+      entry.fileId = fileId
+      scheduleEditorLineReveal(
+        () => useAppStore.getState(),
+        entry.filePath,
+        entry.lineNumber,
+        entry.column,
+        fileId
+      )
     }
-    scheduleEditorLineReveal(
-      () => useAppStore.getState(),
-      entry.filePath,
-      entry.lineNumber,
-      entry.column,
-      openedFileId
-    )
+    if (typeof opened === 'string') {
+      finishRestore(opened)
+    } else {
+      void opened.then(finishRestore)
+    }
     return true
   }
 

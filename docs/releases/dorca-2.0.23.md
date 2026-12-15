@@ -7,4 +7,8 @@
 - Vim mode is available for files and diffs, from a file's ⋯ menu or Settings > General > Editor keybindings. JSON files are checked against their schema, and update checks and connectors go through your proxy settings. [Orca v1.4.309](https://github.com/stablyai/orca/releases/tag/v1.4.309)
 - Bots, projects, workspaces and tabs can open in their own windows, and windows reopen where you left them. [Orca v1.4.310](https://github.com/stablyai/orca/releases/tag/v1.4.310)
 - The Telegram connector is available, and AI provider accounts are grouped in one searchable list. [Orca v1.4.310](https://github.com/stablyai/orca/releases/tag/v1.4.310)
+- Drag a tab, workspace, project or bot past the edge of the window to open it in its own window. Press Escape to cancel. [Orca v1.4.311](https://github.com/stablyai/orca/releases/tag/v1.4.311)
+- When a Codex chat hits its usage limit, Auto-switch can move it to another saved account. [Orca v1.4.311](https://github.com/stablyai/orca/releases/tag/v1.4.311)
+- Terminals that stayed marked as asleep after an update no longer show a blank pane with high CPU use. [Orca v1.4.311](https://github.com/stablyai/orca/releases/tag/v1.4.311)
+- Switching a bot's agent keeps its Home Chat and history, and a message to a busy bot joins the turn it is working on. [Orca v1.4.311](https://github.com/stablyai/orca/releases/tag/v1.4.311)
 - Dorca keeps its own TypeScript and JavaScript navigation. The code navigation added in Orca v1.4.309 and v1.4.310 is not included: its Go to Definition, references, hover and outline for other languages, and `#symbol` search in Quick Open.
