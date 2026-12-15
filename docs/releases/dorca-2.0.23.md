@@ -11,4 +11,5 @@
 - When a Codex chat hits its usage limit, Auto-switch can move it to another saved account. [Orca v1.4.311](https://github.com/stablyai/orca/releases/tag/v1.4.311)
 - Terminals that stayed marked as asleep after an update no longer show a blank pane with high CPU use. [Orca v1.4.311](https://github.com/stablyai/orca/releases/tag/v1.4.311)
 - Switching a bot's agent keeps its Home Chat and history, and a message to a busy bot joins the turn it is working on. [Orca v1.4.311](https://github.com/stablyai/orca/releases/tag/v1.4.311)
+- The editor's right-click menu no longer opens behind the right sidebar.
 - Dorca keeps its own TypeScript and JavaScript navigation. The code navigation added in Orca v1.4.309 and v1.4.310 is not included: its Go to Definition, references, hover and outline for other languages, and `#symbol` search in Quick Open.

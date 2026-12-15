@@ -5071,6 +5071,11 @@ details[open]::details-content {
   opacity: 0.92;
 }
 
+/* Monaco mounts its context menu inside the editor; an isolated tab body would paint it under the right sidebar. */
+[data-tab-group-body-id]:has(.monaco-editor > .shadow-root-host) {
+  isolation: auto;
+}
+
 /* Compact Monaco tooltip wrappers overlap find buttons, causing mouseleave/dispose/mouseover flicker.
    Disable hit-testing only on context-view chains containing compact hovers; preserve menus and interactive markdown. */
 .context-view:has(> .workbench-hover-container > .workbench-hover.compact),
