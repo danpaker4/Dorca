@@ -5,6 +5,7 @@ import { queryHostTypeScriptDocument } from './monaco-ts-host-navigation'
 import type { ModelWorkspaceContext } from './monaco-ts-workspace-models'
 
 const DIAGNOSTIC_DELAY_MS = 300
+const SEAM_ACTIVE_EDITOR_FIELDS = ['activeWorktreeId', 'activeFileId', 'activeTabType'] as const
 const MARKER_OWNER = 'workspace-typescript'
 
 export function attachWorkspaceTypeScriptDiagnostics(
@@ -82,16 +83,13 @@ export function attachWorkspaceTypeScriptDiagnostics(
 
   const change = model.onDidChangeContent(schedule)
   let wasActive = isActive(useAppStore.getState())
-  const unsubscribe = subscribeAppStoreKeys(
-    ['activeWorktreeId', 'activeFileId', 'activeTabType'],
-    () => {
-      const active = isActive(useAppStore.getState())
-      if (active !== wasActive) {
-        wasActive = active
-        schedule()
-      }
+  const unsubscribe = subscribeAppStoreKeys(SEAM_ACTIVE_EDITOR_FIELDS, () => {
+    const active = isActive(useAppStore.getState())
+    if (active !== wasActive) {
+      wasActive = active
+      schedule()
     }
-  )
+  })
   schedule()
   return () => {
     disposed = true
