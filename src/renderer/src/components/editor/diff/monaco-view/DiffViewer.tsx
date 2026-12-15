@@ -345,17 +345,13 @@ export default function DiffViewer({
   )
 
   // Snapshot on layout cleanup before unmount, avoiding scroll-time writes.
-  useLayoutEffect(() => {
-    return () => snapshotDiffViewState(diffEditorRef.current, modelKey)
-  }, [modelKey])
+  useLayoutEffect(() => () => snapshotDiffViewState(diffEditorRef.current, modelKey), [modelKey])
 
   useEffect(() => {
     cancelAnimationFrame(wordWrapMountFrameRef.current)
     const diffEditor = diffEditorRef.current
     if (!diffEditor) {
-      return () => {
-        cancelAnimationFrame(wordWrapMountFrameRef.current)
-      }
+      return () => cancelAnimationFrame(wordWrapMountFrameRef.current)
     }
     lineNumberOptionsSubRef.current?.dispose()
     lineNumberOptionsSubRef.current = applyDiffEditorLineNumberOptions(diffEditor, sideBySide)
