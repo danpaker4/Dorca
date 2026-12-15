@@ -19,13 +19,15 @@ import {
   type RuntimeLocalFileHost,
   type ResolvedRuntimeFileTarget
 } from '../file-target'
-import { getRuntimePathBasename } from '../../../../shared/file-access/cross-platform-path'
+import {
+  getRuntimePathBasename,
+  isPathInsideOrEqual
+} from '../../../../shared/file-access/cross-platform-path'
 import { RuntimeMobileFilePathSearchCache } from './mobile-path-search'
 import type {
   TypeScriptNavigationRequest,
   TypeScriptNavigationResult
 } from '../../../../shared/editor-language/typescript-navigation'
-import { isPathInsideOrEqual } from '../../../../shared/file-access/cross-platform-path'
 import { resolveRuntimeAuthorizedPath } from '../chat-scratch-file-root'
 import {
   authorizeTypeScriptNavigation,
