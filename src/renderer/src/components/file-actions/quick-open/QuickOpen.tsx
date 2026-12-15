@@ -29,6 +29,7 @@ import {
   parseQuickOpenInstallRgGuidance,
   QuickOpenInstallRgGuidance
 } from '@/components/file-actions/quick-open/quick-open-install-rg-guidance'
+import { appStoreActions } from '@/store/actions'
 
 const QUICK_OPEN_CLOSE_LINGER_MS = 300
 
@@ -61,7 +62,7 @@ export default function QuickOpen(): React.JSX.Element | null {
 
 function QuickOpenContent({ visible }: { visible: boolean }): React.JSX.Element {
   const t = useTranslate()
-  const closeModal = useAppStore((s) => s.closeModal)
+  const closeModal = appStoreActions.closeModal
   const activeWorktreeId = useAppStore((s) => s.activeWorktreeId)
   const activeWorktree = useActiveWorktree()
 
@@ -93,11 +94,13 @@ function QuickOpenContent({ visible }: { visible: boolean }): React.JSX.Element 
     }
   }
 
-  const effectiveTarget = useMemo(
-    () =>
-      files.includes(deferredQuery.trim()) ? { pathQuery: deferredQuery.trim() } : parsedTarget,
-    [files, deferredQuery, parsedTarget]
-  )
+  const effectiveTarget = useMemo(() => {
+    const trimmed = deferredQuery.trim()
+    if (parsedTarget.pathQuery === trimmed) {
+      return parsedTarget
+    }
+    return files.includes(trimmed) ? { pathQuery: trimmed } : parsedTarget
+  }, [files, deferredQuery, parsedTarget])
   const filtered = useMemo(() => {
     if (absoluteQuery) {
       return [{ path: parsedTarget.pathQuery, score: 0 }]
@@ -191,6 +194,7 @@ function QuickOpenContent({ visible }: { visible: boolean }): React.JSX.Element 
     >
       <CommandInput
         placeholder={t('auto.components.QuickOpen.1cb6ef47b7', 'Go to file...')}
+        aria-label={t('auto.components.QuickOpen.ec31e058f7', 'Go to file')}
         value={query}
         onValueChange={(value) => {
           invalidate()
@@ -202,12 +206,12 @@ function QuickOpenContent({ visible }: { visible: boolean }): React.JSX.Element 
       />
       <CommandList className="p-2">
         {recentError ? (
-          <div role="status" className="px-3 py-2 text-xs text-muted-foreground">
+          <div role="status" className="wrap-anywhere px-3 py-2 text-xs text-muted-foreground">
             {recentError}
           </div>
         ) : null}
         {openError ? (
-          <div role="alert" className="px-3 py-2 text-xs text-destructive">
+          <div role="alert" className="wrap-anywhere px-3 py-2 text-xs text-destructive">
             {openError}
           </div>
         ) : null}

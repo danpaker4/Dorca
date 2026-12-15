@@ -1,4 +1,7 @@
-import { PATH_EXISTENCE_BATCH_MAX } from '../../file-access/path-existence-batch'
+import {
+  HOST_PATH_EXISTENCE_MAX_LENGTH,
+  PATH_EXISTENCE_BATCH_MAX
+} from '../../file-access/path-existence-batch'
 import { FILE_READ_DIR_MAX_PAGE_ENTRIES } from '../../file-listing/file-dir-page'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
@@ -44,6 +47,13 @@ export const FilePathsExist = lazyZodSchema(() =>
   })
 )
 
+export const HostPathsExist = lazyZodSchema(() =>
+  WorktreeSelector.extend({
+    paths: z.array(z.string().max(HOST_PATH_EXISTENCE_MAX_LENGTH)).max(PATH_EXISTENCE_BATCH_MAX),
+    filesOnly: z.boolean().optional()
+  })
+)
+
 export const FilePathSearch = lazyZodSchema(() =>
   WorktreeSelector.extend({
     allowLegacyIncludeIgnored: z.boolean().optional(),
@@ -77,6 +87,11 @@ export const ResolveTerminalPath = lazyZodSchema(() =>
       .nullable()
       .optional(),
     crossWorkspace: z
+      .unknown()
+      .transform((v) => v === true)
+      .optional(),
+    // Older hosts strip it and fall back to minting a grant, which callers still accept for existence checks.
+    existenceOnly: z
       .unknown()
       .transform((v) => v === true)
       .optional(),
@@ -164,7 +179,8 @@ export const FileReadChunk = lazyZodSchema(() => FileOpen.extend(FileChunkRange)
 export const DocPreviewFileReadChunk = lazyZodSchema(() =>
   DocPreviewFileRead.extend(FileChunkRange).extend({
     /** Streams audio/video past the whole-read caps; older hosts drop it and keep refusing media. */
-    media: z.boolean().optional()
+    media: z.boolean().optional(),
+    streamHtml: z.boolean().optional()
   })
 )
 

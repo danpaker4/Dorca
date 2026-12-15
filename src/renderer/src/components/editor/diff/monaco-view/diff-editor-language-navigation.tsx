@@ -17,8 +17,8 @@ export function useDiffEditorLanguageNavigation(
 ): void {
   useEffect(() => {
     const models = ref.current?.getModel()
-    applyModelLanguage([models?.original, models?.modified], language)
-  }, [ref, mounted, language])
+    applyModelLanguage([models?.original, models?.modified], language, filePath)
+  }, [ref, mounted, language, filePath])
   useEffect(() => {
     const diff = ref.current
     if (!diff || !fileId) {

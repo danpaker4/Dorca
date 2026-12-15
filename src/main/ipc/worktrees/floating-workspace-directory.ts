@@ -53,28 +53,30 @@ export function getDefaultFloatingWorkspacePath(): string {
   return path.join(getAppEnvironment().getPath('userData'), FLOATING_WORKSPACE_DIRNAME)
 }
 
-let resolvedHomeCache: { home: string; real: Promise<string> } | null = null
+type ResolvedHome = { home: string; real: string }
+
+let resolvedHomeCache: ResolvedHome | null = null
 
 /** Home as spelled and as resolved through any link (e.g. /home -> /var/home), resolved once per home. */
-function resolvedHome(): { home: string; real: Promise<string> } {
+async function resolvedHome(): Promise<ResolvedHome> {
   const home = path.resolve(getAppEnvironment().getPath('home'))
   if (resolvedHomeCache?.home !== home) {
-    resolvedHomeCache = {
-      home,
-      real: realpath(home).then(
-        (value) => path.resolve(value),
-        () => home
-      )
+    let real = home
+    try {
+      real = path.resolve(await realpath(home))
+    } catch {
+      // An unreadable home keeps its spelled path.
     }
+    resolvedHomeCache = { home, real }
   }
   return resolvedHomeCache
 }
 
 /** A folder above home (such as `/`) was never what trusting a cwd meant; home itself, trusted explicitly, is. */
-function isAboveHomeDirectory(dir: string, homes: readonly string[]): boolean {
+function isAboveHomeDirectory(dir: string, { home: spelled, real }: ResolvedHome): boolean {
   const fold = (value: string): string =>
     process.platform === 'linux' ? value : value.toLowerCase()
-  return homes.some((home) => {
+  return [spelled, real].some((home) => {
     const rel = path.relative(fold(dir), fold(home))
     return rel !== '' && rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel)
   })
@@ -83,23 +85,26 @@ function isAboveHomeDirectory(dir: string, homes: readonly string[]): boolean {
 /** Roots the floating workspace owns for file access; an untrusted cwd, or one above home, adds none. */
 export async function getFloatingWorkspaceFileRoots(store: {
   getSettings(): FloatingWorkspaceSettings
-}): Promise<{ extraRoots: string[]; exactRoots: string[] }> {
+}): Promise<{
+  extraRoots: string[]
+  exactRoots: string[]
+}> {
+  // Read settings before awaiting so the roots match the settings at call time.
   const settings = store.getSettings()
   const configuredPath =
     typeof settings.floatingTerminalCwd === 'string' ? settings.floatingTerminalCwd.trim() : ''
-  // Canonical home: trust entries are canonical, so `~` must expand to the spelling they store.
+  const extraRoots = [getDefaultFloatingWorkspacePath()]
   if (!configuredPath) {
-    return { extraRoots: [getDefaultFloatingWorkspacePath()], exactRoots: [] }
+    return { extraRoots, exactRoots: [] }
   }
-  const home = resolvedHome()
-  const realHome = await home.real
-  const cwd = resolveFloatingWorkspacePath(configuredPath, realHome)
+  const home = await resolvedHome()
+  // Canonical home: trust entries are canonical, so `~` must expand to the spelling they store.
+  const cwd = resolveFloatingWorkspacePath(configuredPath, home.real)
   return {
-    extraRoots: [getDefaultFloatingWorkspacePath()],
+    extraRoots,
     // Exact: trusted entries are canonical, so a trusted cwd later replaced by a link fails closed.
     exactRoots:
-      isTrustedFloatingWorkspaceDirectory(cwd, settings) &&
-      !isAboveHomeDirectory(cwd, [home.home, realHome])
+      isTrustedFloatingWorkspaceDirectory(cwd, settings) && !isAboveHomeDirectory(cwd, home)
         ? [cwd]
         : []
   }

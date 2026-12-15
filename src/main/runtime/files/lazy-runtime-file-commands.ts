@@ -20,6 +20,7 @@ export type RuntimeFileAccessSurface = Pick<
   | 'openMobileDiff'
   | 'listRuntimeMarkdownDocuments'
   | 'pathsExistRuntimeFiles'
+  | 'hostPathsExistRuntimeFiles'
   | 'statRuntimeFile'
 >
 
@@ -111,6 +112,10 @@ export class LazyRuntimeFileAccess implements RuntimeFileAccessSurface {
 
   pathsExistRuntimeFiles: RuntimeFileAccessSurface['pathsExistRuntimeFiles'] = async (...args) =>
     (await this.load()).pathsExistRuntimeFiles(...args)
+
+  hostPathsExistRuntimeFiles: RuntimeFileAccessSurface['hostPathsExistRuntimeFiles'] = async (
+    ...args
+  ) => (await this.load()).hostPathsExistRuntimeFiles(...args)
 
   statRuntimeFile: RuntimeFileAccessSurface['statRuntimeFile'] = async (...args) =>
     (await this.load()).statRuntimeFile(...args)

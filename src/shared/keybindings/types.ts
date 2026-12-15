@@ -206,6 +206,8 @@ export type KeybindingInput = {
   metaKey?: boolean
   ctrlKey?: boolean
   shiftKey?: boolean
+  altGraph?: boolean
+  getModifierState?: (key: 'AltGraph') => boolean
   // Set only by the double-tap detector; always a physical token (never 'Mod').
   doubleTapModifier?: PhysicalModifierToken
 }
