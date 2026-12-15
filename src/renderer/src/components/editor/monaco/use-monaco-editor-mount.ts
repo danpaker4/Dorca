@@ -10,6 +10,7 @@ import { createMarkdownDocLinkDecorationController } from '../markdown-source-to
 import { ensureMarkdownDocCompletionProvider } from '../markdown-source-tools/monaco/monaco-markdown-doc-completions'
 import { clampMonacoAutoHeight } from './monaco-auto-height'
 import { installMonacoE2EProbe } from './monaco-e2e-probe'
+import { readFocusedMonacoSelection } from './monaco-focused-selection'
 import { modelRevealPosition } from './monaco-reveal-range'
 import { matchesPendingEditorFocusRequest } from '../commands/pending-editor-focus-request'
 import { installMonacoEditorInputBindings } from './monaco-editor-input-bindings'
@@ -155,18 +156,9 @@ export function useMonacoEditorMount(params: MonacoEditorMountParams): OnMount {
 
       setupCopy(editorInstance, monaco, filePath, propsRef)
       unregisterFileSearchSelectionRef.current?.()
-      unregisterFileSearchSelectionRef.current = registerFileSearchSelectedTextProvider(() => {
-        if (!editorInstance.hasTextFocus()) {
-          return null
-        }
-        const model = editorInstance.getModel()
-        const selection = editorInstance.getSelection()
-        if (!model || !selection || selection.isEmpty()) {
-          return null
-        }
-        // Why: Monaco selections live in its text model, not the DOM selection API that app shortcuts read.
-        return model.getValueInRange(selection)
-      })
+      unregisterFileSearchSelectionRef.current = registerFileSearchSelectedTextProvider(() =>
+        readFocusedMonacoSelection(editorInstance)
+      )
 
       const { disposeInputBindings } = installMonacoEditorInputBindings({
         editorInstance,

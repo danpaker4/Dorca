@@ -4,3 +4,7 @@
 - The browser can import or refresh a single site's login from another browser. Workspace Cleanup lets you review what will be removed, pin workspaces to keep, and apply your changes in one dialog. [Orca v1.4.307](https://github.com/stablyai/orca/releases/tag/v1.4.307)
 - Linux adds a system tray option and unread badges on supported docks. Windows and WSL get fixes for terminal startup, PATH lookup, and resuming agents after shutdown. [Orca v1.4.307](https://github.com/stablyai/orca/releases/tag/v1.4.307)
 - On Windows, the minimize, maximize, and close buttons blend into the title bar again. [Orca v1.4.308](https://github.com/stablyai/orca/releases/tag/v1.4.308)
+- Vim mode is available for files and diffs, from a file's ⋯ menu or Settings > General > Editor keybindings. JSON files are checked against their schema, and update checks and connectors go through your proxy settings. [Orca v1.4.309](https://github.com/stablyai/orca/releases/tag/v1.4.309)
+- Bots, projects, workspaces and tabs can open in their own windows, and windows reopen where you left them. [Orca v1.4.310](https://github.com/stablyai/orca/releases/tag/v1.4.310)
+- The Telegram connector is available, and AI provider accounts are grouped in one searchable list. [Orca v1.4.310](https://github.com/stablyai/orca/releases/tag/v1.4.310)
+- Dorca keeps its own TypeScript and JavaScript navigation. The code navigation added in Orca v1.4.309 and v1.4.310 is not included: its Go to Definition, references, hover and outline for other languages, and `#symbol` search in Quick Open.

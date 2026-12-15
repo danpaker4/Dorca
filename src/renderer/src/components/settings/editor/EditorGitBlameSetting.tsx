@@ -1,5 +1,6 @@
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { useTranslate } from '@/i18n/use-translate'
+import { translateSearchKeyword } from '../search/settings-search-keywords'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { Label } from '../../ui/label'
 import { SettingsSegmentedControl } from '../form-controls/SettingsFormControls'
@@ -17,7 +18,12 @@ export function EditorGitBlameSetting({
     <SearchableSetting
       id="editor-git-blame"
       title={label}
-      keywords={['git', 'blame', 'author', 'history', 'annotations']}
+      keywords={translateSearchKeyword(
+        'dorca.blame.setting',
+        'Git blame',
+        { aliases: ['author', 'history', 'annotations'] },
+        t
+      )}
       className="flex flex-wrap items-center justify-between gap-4 py-3"
     >
       <div className="min-w-0 flex-1 space-y-0.5">

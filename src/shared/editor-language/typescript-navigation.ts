@@ -44,3 +44,7 @@ export type TypeScriptNavigationResult = {
   hover?: TypeScriptDocumentHover
   errors?: TypeScriptDocumentError[]
 }
+
+export type QueryTypeScriptNavigation = (
+  args: TypeScriptNavigationRequest & { connectionId?: string }
+) => Promise<TypeScriptNavigationResult>

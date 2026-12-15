@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const fetchMock = vi.fn()
-vi.mock('electron', () => ({ net: { fetch: (...args: unknown[]) => fetchMock(...args) } }))
+vi.mock('../../network/http-client', () => ({ getMainHttpClient: () => ({ fetch: fetchMock }) }))
 
 const tokenMock = vi.fn<() => Promise<string | null>>()
 let tokenScope = 'native:github.com'
