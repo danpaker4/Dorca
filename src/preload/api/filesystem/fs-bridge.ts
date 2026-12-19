@@ -1,8 +1,5 @@
 import type { PathExistenceResult } from '../../../shared/file-access/path-existence-batch'
-import type {
-  TypeScriptNavigationRequest,
-  TypeScriptNavigationResult
-} from '../../../shared/editor-language/typescript-navigation'
+import type { TypeScriptNavigationResult } from '../../../shared/editor-language/typescript-navigation'
 import type { PathStat } from '../../../shared/file-access/path-stat'
 import { ipcRenderer, webUtils } from 'electron'
 import { subscribeToIpc } from '../subscribe-to-ipc'
@@ -232,9 +229,8 @@ export const fsApi = {
     followSymlinks?: boolean
     nameFilter?: string
   }): Promise<string[]> => ipcRenderer.invoke('fs:listFiles', args),
-  typescriptNavigation: (
-    args: TypeScriptNavigationRequest & { connectionId?: string }
-  ): Promise<TypeScriptNavigationResult> => ipcRenderer.invoke('fs:typescriptNavigation', args),
+  typescriptNavigation: (args): Promise<TypeScriptNavigationResult> =>
+    ipcRenderer.invoke('fs:typescriptNavigation', args),
   cancelListFiles: (args: { requestToken: string }): Promise<void> =>
     ipcRenderer.invoke('fs:cancelListFiles', args),
   cancelSearch: (args: { requestToken: string }): Promise<void> =>

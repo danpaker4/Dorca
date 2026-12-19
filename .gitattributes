@@ -9,6 +9,7 @@
 # Compiler input line breaks must not depend on the checkout OS.
 *.ts text eol=lf
 *.tsx text eol=lf
+*.mts text eol=lf
 *.html text eol=lf
 # Keep the formatter's LF output stable in Windows checkouts.
 *.js text eol=lf
