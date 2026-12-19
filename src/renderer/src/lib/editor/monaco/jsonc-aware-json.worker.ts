@@ -1,8 +1,7 @@
 import { initialize } from 'monaco-editor/esm/vs/common/initialize.js'
 import { blockedSchemaError, restrictJsonSchemaHosts } from './json-schema-host-boundary'
 import { JsoncAwareJSONWorker } from './jsonc-aware-json-worker-class'
-
-restrictJsonSchemaHosts()
+import { selectManifestSchema } from './json-manifest-schema'
 
 const WORKER_SCHEMA_TIMEOUT_MS = 10_000
 const MAX_PENDING_REQUESTS = 32
@@ -61,8 +60,9 @@ globalThis.addEventListener(
 
 // Same bootstrap as Monaco's json.worker entry, with JSONC severity handling and host-bound schema loading.
 self.onmessage = () => {
-  initialize(
-    (...args: ConstructorParameters<typeof JsoncAwareJSONWorker>) =>
-      new JsoncAwareJSONWorker(...args)
-  )
+  initialize((...args: ConstructorParameters<typeof JsoncAwareJSONWorker>) => {
+    const manifests = args[1].languageSettings.orcaManifests
+    restrictJsonSchemaHosts((uri, document) => selectManifestSchema(manifests?.[uri], document))
+    return new JsoncAwareJSONWorker(...args)
+  })
 }

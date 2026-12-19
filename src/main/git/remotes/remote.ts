@@ -92,6 +92,9 @@ export async function gitPush(
     await gitExecFileAsync(args, gitOptionsForWorktree(worktreePath, options))
   } catch (error) {
     throw new Error(normalizeGitErrorMessage(error, 'push'))
+  } finally {
+    statusReadLeaseOwner.invalidate()
+    invalidateGitUpstreamStatusReads()
   }
 }
 
@@ -216,6 +219,13 @@ async function gitPullWithArgs(
       }
     }
     const pullTarget = target ?? (upstream && !upstream.isConfiguredUpstream ? upstream : null)
+    // git pull strips --end-of-options before invoking child git fetch; reject option-like names.
+    if (
+      pullTarget &&
+      (pullTarget.remoteName.startsWith('-') || pullTarget.branchName.startsWith('-'))
+    ) {
+      throw new Error('Cannot pull from a remote or branch name starting with "-".')
+    }
     const ref = pullTarget ? ['--end-of-options', pullTarget.remoteName, pullTarget.branchName] : []
     const pullStderr = await runPullWithDivergenceFallback(effectivePullArgs, async (args) => {
       const { stderr } = await gitExecFileAsync(['pull', ...args, ...ref], execOptions)
@@ -229,7 +239,7 @@ async function gitPullWithArgs(
   } finally {
     gitDiffReadDedupe.clear()
     invalidateGitStatusReads([worktreePath])
-    nativeAndWslGitUpstreamStatusReadOwner.invalidate()
+    invalidateGitUpstreamStatusReads()
     // Pull fetches and can create origin/<branch> for a branch with no upstream; drop cached upstream answers for this repo.
     await clearEffectiveUpstreamStatusCachesForWorktree(worktreePath, options)
   }

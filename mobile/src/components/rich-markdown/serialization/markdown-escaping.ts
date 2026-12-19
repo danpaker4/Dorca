@@ -50,23 +50,67 @@ export function encodeLiteralEntities(value: string): string {
   return value.replace(ENTITY_REFERENCE, '&amp;$1;')
 }
 
-/** Leaves code spans as written because the reader shows their references verbatim. */
-export function encodeLiteralEntitiesOutsideCode(value: string): string {
-  if (!value.includes('&') || !value.includes('`')) {
-    return encodeLiteralEntities(value)
-  }
+function encodeOutsideCode(value: string, encode: (plain: string) => string): string {
   const codeSpans = createRawMarkdownCodeSpanScanner(value)
   let encoded = ''
   let plainStart = 0
   for (const run of value.matchAll(/`+/g)) {
     const spanEnd = run.index < plainStart ? null : codeSpans.findSpanEnd(run.index)
     if (spanEnd !== null) {
-      encoded += encodeLiteralEntities(value.slice(plainStart, run.index))
+      encoded += encode(value.slice(plainStart, run.index))
       encoded += value.slice(run.index, spanEnd)
       plainStart = spanEnd
     }
   }
-  return encoded + encodeLiteralEntities(value.slice(plainStart))
+  return encoded + encode(value.slice(plainStart))
+}
+
+/** Leaves code spans as written because the reader shows their references verbatim. */
+export function encodeLiteralEntitiesOutsideCode(value: string): string {
+  if (!value.includes('&')) {
+    return value
+  }
+  return value.includes('`')
+    ? encodeOutsideCode(value, encodeLiteralEntities)
+    : encodeLiteralEntities(value)
+}
+
+const numericReference = (char: string) => `&#${char.charCodeAt(0)};`
+const encodeReferenceRun = (run: string) => Array.from(run, numericReference).join('')
+
+function hasOddBackslashesBefore(text: string, index: number): boolean {
+  let bs = 0
+  while (text.charCodeAt(index - 1 - bs) === 92 /* \ */) {
+    bs++
+  }
+  return bs % 2 === 1
+}
+
+/**
+ * Spells out punctuation in inline text: mode 0 keeps literal entities outside code spans;
+ * bit 1 encodes literal emphasis punctuation, bit 2 encodes link-label brackets and backticks.
+ */
+export function encodeInlineText(value: string, flags: number): string {
+  const mode = flags & 3
+  if (mode === 0) {
+    return encodeLiteralEntitiesOutsideCode(value)
+  }
+  const brackets = (mode & 2) !== 0
+  const emphasis = (mode & 1) !== 0
+  const pattern = brackets && emphasis ? /[[\]`*_]|~~+/g : brackets ? /[[\]`]/g : /[*_]|~~+/g
+  const encode = (plain: string) =>
+    encodeLiteralEntities(plain).replace(pattern, encodeReferenceRun)
+  return value.includes('`') ? encodeOutsideCode(value, encode) : encode(value)
+}
+
+/** An image alt ends at its first unescaped `]`; inside a link label an unescaped `[` breaks it too, and a trailing odd `\` escapes the closing `]`. */
+export function encodeImageAltText(value: string, openingToo: boolean): string {
+  const encoded = encodeLiteralEntities(value).replace(
+    openingToo ? /[[\]]/g : /\]/g,
+    (char, offset: number, source: string) =>
+      hasOddBackslashesBefore(source, offset) ? char : numericReference(char)
+  )
+  return hasOddBackslashesBefore(encoded, encoded.length) ? `${encoded.slice(0, -1)}&#92;` : encoded
 }
 
 export function escapeLiteralHtml(value: string): string {
@@ -83,6 +127,25 @@ export function escapeAttr(value: string): string {
 }
 
 const ENTITY_AT = new RegExp(`&(${ENTITY});`, 'iy')
+/** Where the text spelled like a reference the reader decodes, with its `;` right before `end`, starts; -1 when none does. */
+export function entityStartBefore(text: string, end: number): number {
+  if (text.charCodeAt(end - 1) !== 59 /* ; */) {
+    return -1
+  }
+  let start = end - 2
+  for (; start >= 0; start--) {
+    const code = text.charCodeAt(start)
+    const alphanumeric = (code >= 48 && code <= 57) || ((code | 32) >= 97 && (code | 32) <= 122)
+    if (!alphanumeric && code !== 35 /* # */) {
+      break
+    }
+  }
+  if (text.charCodeAt(start) !== 38 /* & */) {
+    return -1
+  }
+  ENTITY_AT.lastIndex = start
+  return ENTITY_AT.test(text) && ENTITY_AT.lastIndex === end ? start : -1
+}
 
 // Streams just enough decoded characters to inspect the URL scheme without decoding full 1.5 MiB URLs.
 // Strips ASCII controls everywhere and leading spaces only, so workspace filenames with spaces stay valid.

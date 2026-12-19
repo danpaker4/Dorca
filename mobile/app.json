@@ -2,7 +2,7 @@
   "expo": {
     "name": "Dorca",
     "slug": "dorca-mobile",
-    "version": "0.0.78",
+    "version": "0.0.79",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -91,7 +91,7 @@
         "android.permission.USE_FINGERPRINT"
       ],
       "package": "com.stably.dorca.mobile",
-      "versionCode": 42,
+      "versionCode": 43,
       "googleServicesFile": "./google-services.json"
     },
     "plugins": [

@@ -1,7 +1,6 @@
-import React, { useRef, useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import React, { useCallback, useRef, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import Editor from '@monaco-editor/react'
-import { MonacoGitChanges } from '../git-inline/MonacoGitChanges'
-import { MonacoGitBlame } from '../git-blame/MonacoGitBlame'
+import { MonacoFileGitDecorations } from './MonacoFileGitDecorations'
 import type { editor, IRange } from 'monaco-editor'
 import type { MarkdownDocument } from '../../../../../shared/file-listing/file-document'
 import { firstOpenFileById } from '@/store/slices/editor/tabs/workspace-editor-files'
@@ -32,9 +31,10 @@ import type { MonacoContentSyncMode } from '../model-lifetime/buffer-text/monaco
 import { useMonacoContentSyncBridge } from '../model-lifetime/buffer-text/use-monaco-content-sync-bridge'
 import { useMonacoMarkdownAnnotations } from '../markdown-source-tools/monaco/use-monaco-markdown-annotations'
 import { useMonacoEditorDecorations } from './use-monaco-editor-decorations'
-import { useMonacoGitBlame } from '../blame/use-monaco-git-blame'
 import { useMonacoEditorMount } from './use-monaco-editor-mount'
 import { snapshotMonacoViewState } from './monaco-view-state-persistence'
+import { useEditorAutoFocusOwnerRef } from '../commands/editor-command-owner-context'
+import { useMountedEditorPendingFocus } from '../commands/pending-editor-focus-request'
 import { MonacoMarkdownAnnotationOverlay } from '../markdown-source-tools/monaco/MonacoMarkdownAnnotationOverlay'
 import { usePluginSyntaxLanguage } from './use-plugin-syntax-language'
 import {
@@ -123,7 +123,6 @@ export default function MonacoEditor({
 
   const editorWordWrap = useAppStoreKey('settings', (s) => s?.editorWordWrap)
   const minimapEnabled = useAppStoreKey('settings', resolveFileEditorMinimapEnabled)
-  const inlineBlameEnabled = useAppStoreKey('settings', (s) => s?.editorInlineBlame === true)
   const selectionClipboard = useAppStoreKey(
     'settings',
     (settings) => settings?.primarySelectionMiddleClickPaste ?? isLinuxUserAgent()
@@ -198,6 +197,19 @@ export default function MonacoEditor({
     markdownAnnotationsEnabled
   })
 
+  const autoFocusOwnerRef = useEditorAutoFocusOwnerRef()
+  const focusMountedEditor = useCallback(() => {
+    editorRef.current?.focus()
+  }, [])
+  useMountedEditorPendingFocus({
+    mounted: mountedEditor !== null && !passiveMirror,
+    fileId,
+    worktreeId,
+    viewStateId,
+    autoFocusOwnerRef,
+    focus: focusMountedEditor
+  })
+
   // Layout cleanup precedes the wrapper’s editor disposal, keeping final scroll readable.
   useLayoutEffect(() => {
     return () => {
@@ -206,20 +218,20 @@ export default function MonacoEditor({
         clearTimeout(scrollThrottleTimerRef.current)
         scrollThrottleTimerRef.current = null
       }
-      snapshotMonacoViewState(editorRef, viewStateKey)
+      snapshotMonacoViewState(editorRef, viewStateKey, fileId, viewStateId)
       cancelScheduledReveal()
       clearTransientRevealHighlight()
       unregisterFileSearchSelectionRef.current?.()
       unregisterFileSearchSelectionRef.current = null
     }
-  }, [cancelScheduledReveal, clearTransientRevealHighlight, modelUri, viewStateKey])
-
-  useMonacoGitBlame({
-    mountedEditor,
+  }, [
+    cancelScheduledReveal,
+    clearTransientRevealHighlight,
     fileId,
-    passiveMirror,
-    inlineEnabled: inlineBlameEnabled
-  })
+    modelUri,
+    viewStateId,
+    viewStateKey
+  ])
 
   const decorations = useMonacoEditorDecorations({
     editorRef,
@@ -350,6 +362,7 @@ export default function MonacoEditor({
   return (
     <div
       ref={editorContainerRef}
+      data-editor-monaco-surface={autoHeight ? undefined : 'true'}
       className={
         autoHeight
           ? 'relative'
@@ -385,17 +398,13 @@ export default function MonacoEditor({
         <VimStatusBar editor={mountedEditor} onSave={onSave} />
       )}
 
-      <MonacoGitChanges
-        source={mountedEditor}
+      <MonacoFileGitDecorations
+        editor={mountedEditor}
         fileId={fileId}
         relativePath={relativePath}
-        enabled={!readOnly && !passiveMirror && !autoHeight}
-      />
-      <MonacoGitBlame
-        source={mountedEditor}
-        fileId={fileId}
-        relativePath={relativePath}
-        enabled={!passiveMirror && !autoHeight}
+        passiveMirror={passiveMirror}
+        autoHeight={autoHeight}
+        readOnly={readOnly}
       />
       {toastNode}
       {language === 'json' && !autoHeight && <JsonSchemaProblems editor={mountedEditor} />}
