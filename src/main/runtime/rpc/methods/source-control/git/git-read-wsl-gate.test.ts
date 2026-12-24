@@ -64,7 +64,7 @@ function call(name: string, params: Record<string, unknown>): Promise<unknown> {
   const runtime = {
     getRuntimeGitDiff: diff.getRuntimeGitDiff.bind(diff),
     getRuntimeGitBranchCompare: diff.getRuntimeGitBranchCompare.bind(diff),
-    getRuntimeGitBlame: diff.getRuntimeGitBlame.bind(diff),
+    getRuntimeGitStatusBarBlame: diff.getRuntimeGitStatusBarBlame.bind(diff),
     getRuntimeGitRemoteFileUrl: diff.getRuntimeGitRemoteFileUrl.bind(diff),
     getRuntimeGitHistory: status.getRuntimeGitHistory.bind(status),
     listRuntimeGitLocalBranches: status.listRuntimeGitLocalBranches.bind(status)
