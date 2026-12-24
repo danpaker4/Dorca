@@ -34,6 +34,7 @@ import { installMonacoDiffViewportTokenization } from './monaco-diff-viewport-to
 import { installMonacoPeekReferencesPreviewOptions } from './monaco-peek-preview-options'
 import { installMonacoContextMenuPaste } from '@/components/editor/monaco/install-monaco-context-menu-paste'
 import { installMonacoTypeScriptWorkspaceIntelligence } from '@/components/editor/monaco-ts-workspace-intelligence'
+import { installMonacoAppMenuActions } from '@/components/editor/monaco/install-monaco-app-menu-actions'
 import { runMonacoSetupSteps } from './monaco-setup-steps'
 import { installMonacoTsWorkerIdleStop } from './monaco-ts-worker-idle-stop'
 import { onPluginFontLoadsChanged } from '@/store/plugins/appearance/plugin-fonts'
@@ -134,11 +135,13 @@ loader.config({ monaco })
 
 const unregisterEditorModelRegistry = editorModelRegistry.register(monaco)
 const unregisterJsonSchemas = installMonacoJsonSchemas(monaco)
+const disposeAppMenuActions = installMonacoAppMenuActions(monaco)
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
     unregisterEditorModelRegistry()
     unregisterJsonSchemas()
     unregisterTypeScriptHighlighting?.()
+    disposeAppMenuActions()
   })
 }
 export { monaco }

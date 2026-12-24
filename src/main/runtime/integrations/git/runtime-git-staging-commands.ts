@@ -12,7 +12,7 @@ import { queryGitBlame } from '../../../git/source-control/blame/git-blame-query
 import type { GitBlameRequest, GitBlameResult } from '../../../../shared/git/blame/git-blame'
 import { BoundedMap } from '../../../../shared/collections/bounded-map'
 import type { ConflictResolution } from '../../../../shared/source-control/listing/source-control-entry-actions'
-import type { DiscardStagedReceipt } from '../../../../shared/source-control/listing/source-control-discard-all-sequence'
+import type { BulkDiscardReply } from '../../../../shared/source-control/listing/source-control-discard-all-sequence'
 
 import { getGitInlineSnapshot, applyGitInlineHunk } from '../../../git/source-control/inline-hunks'
 import { requireReachableGitRoute } from '../../../providers/execution-host-provider-dispatch'
@@ -157,7 +157,7 @@ export class RuntimeGitStagingCommands {
     worktreeSelector: string,
     filePaths: string[],
     stagedPaths?: string[]
-  ): Promise<{ ok: true } & Partial<DiscardStagedReceipt>> {
+  ): Promise<{ ok: true } & BulkDiscardReply> {
     const target = await this.host.resolveRuntimeGitTarget(worktreeSelector)
     const provider = requireRuntimeGitProvider(target)
     if (stagedPaths) {
@@ -166,8 +166,14 @@ export class RuntimeGitStagingCommands {
       return { ok: true, discardedStaged: true, ...result }
     }
     const relativePaths = filePaths.map((path) => normalizeRuntimeGitRelativePath(path))
-    await provider.bulkDiscardChanges(target.worktree.path, relativePaths)
-    return { ok: true }
+    const { refused } = await provider.bulkDiscardChanges(target.worktree.path, relativePaths)
+    return {
+      ok: true,
+      refused: refused.map(({ path, reason }) => ({
+        path: filePaths[relativePaths.indexOf(path)],
+        reason
+      }))
+    }
   }
 
   async discardRuntimeGitPath(worktreeSelector: string, filePath: string): Promise<{ ok: true }> {
