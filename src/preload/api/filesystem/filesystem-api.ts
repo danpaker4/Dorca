@@ -1,5 +1,5 @@
 import type { WatchWorktreeResult } from '../../../shared/file-watch/watch-worktree-result'
-import type { PathExistenceResult } from '../../../shared/file-access/path-existence-batch'
+import type { QueryPathsExistence } from '../../../shared/file-access/path-existence-batch'
 import type { QueryTypeScriptNavigation } from '../../../shared/editor-language/typescript-navigation'
 import type { PathStat } from '../../../shared/file-access/path-stat'
 import type { RuntimeFileReadChunkResult } from '../../../shared/file-content/runtime-file-read'
@@ -220,10 +220,7 @@ export type FilesystemApi = {
       rootPath: string
       filePaths: string[]
     }) => Promise<(string | null)[]>
-    pathsExist?: (args: {
-      filePaths: string[]
-      connectionId?: string
-    }) => Promise<PathExistenceResult[]>
+    pathsExist?: QueryPathsExistence
     typescriptNavigation?: QueryTypeScriptNavigation
     pathExists: (args: {
       filePath: string

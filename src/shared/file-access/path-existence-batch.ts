@@ -3,6 +3,10 @@ export const HOST_PATH_EXISTENCE_MAX_LENGTH = 4096
 export const PATH_EXISTENCE_BATCH_CAPABILITY = 'files.pathsExist'
 export const HOST_PATH_EXISTENCE_BATCH_CAPABILITY = 'files.hostPathsExist'
 export type PathExistenceResult = { exists: boolean } | { error: string }
+export type QueryPathsExistence = (args: {
+  filePaths: string[]
+  connectionId?: string
+}) => Promise<PathExistenceResult[]>
 /** The desktop shell batch: a boolean per answered path, an error for one it refused. */
 export type ShellPathExistence = boolean | { error: string }
 
